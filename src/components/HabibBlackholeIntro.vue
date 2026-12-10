@@ -1,550 +1,610 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import type { Student } from '@/data/classData'
+import NrgModel from './NrgModel.vue'
+
+const props = defineProps<{
+  student: Student
+}>()
 
 const emit = defineEmits<{
   complete: []
 }>()
 
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-const phase = ref<'solar' | 'warning' | 'blackhole' | 'explode'>('solar')
-let rafId = 0
+const phase = ref<'intro' | 'peak' | 'settled'>('intro')
+const isShowcasePlaying = ref(true)
+const isCardRevealed = ref(false)
+const showFlash = ref(true)
+const showConfetti = ref(false)
+const showCongrats = ref(false)
+const timers: number[] = []
 
-interface ExplosionParticle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  r: number
-  life: number
-  color: string
+const confettiPieces = Array.from({ length: 24 }, (_, idx) => ({
+  id: idx,
+  angle: `${(idx / 24) * 360}deg`,
+  dist: `${110 + (idx % 5) * 42}px`,
+  color: idx % 3 === 0 ? '#f59e0b' : idx % 3 === 1 ? '#fde047' : '#fb923c',
+  delay: `${(idx % 6) * 35}ms`,
+}))
+
+const clearTimers = () => {
+  timers.forEach((t) => window.clearTimeout(t))
+  timers.length = 0
 }
 
-const skillPlanets = [
-  { label: 'HTML5', orbit: 54, speed: 1.6, r: 6.5, color: '#f8fafc', angle: 0.4 },
-  { label: 'Python', orbit: 86, speed: -1.2, r: 8, color: '#c084fc', angle: 2.0 },
-  { label: 'Three.js', orbit: 120, speed: 0.9, r: 8.5, color: '#a855f7', angle: 3.9 },
-  { label: 'UI/UX', orbit: 154, speed: -0.7, r: 7, color: '#e879f9', angle: 5.3 },
-]
+const startSequence = () => {
+  clearTimers()
 
-const TILT_RAD = -0.14
-const COS_TILT = Math.cos(TILT_RAD)
-const SIN_TILT = Math.sin(TILT_RAD)
+  // Fase 1 (0.0 - 1.2s): Intro motor + kilatan cahaya
+  timers.push(
+    window.setTimeout(() => {
+      showFlash.value = false
+    }, 520),
+    // Fase 2 (1.2 - 2.5s): Puncak & pamer, motor berhenti 3/4 depan + confetti + CONGRATS!
+    window.setTimeout(() => {
+      if (!isShowcasePlaying.value) return
+      phase.value = 'peak'
+      showConfetti.value = true
+      showCongrats.value = true
+    }, 1200),
+    // Fase 3 & 4 (2.5 - 3.6s): Trigger geser motor & munculnya Character Card
+    window.setTimeout(() => {
+      if (!isShowcasePlaying.value) return
+      isShowcasePlaying.value = false
+      phase.value = 'settled'
+      isCardRevealed.value = true
+    }, 2500),
+  )
+}
 
-class RelativisticParticle {
-  zone = 0
-  r = 60
-  angle = 0
-  speed = 0.02
-  turbPhase = 0
-  turbSpeed = 0.03
-  rawHOffset = 0
-  size = 1.5
-  twinklePhase = 0
-  twinkleSpeed = 0.05
-  rgb = '255, 255, 255'
-  px = 0
-  py = 0
-  vx = 0
-  vy = 0
-  brightness = 1
-  isForeground = false
-  streakLen = 0
+const skipAnimation = () => {
+  if (!isShowcasePlaying.value) return
+  clearTimers()
+  showFlash.value = false
+  showConfetti.value = true
+  showCongrats.value = true
+  isShowcasePlaying.value = false
+  phase.value = 'settled'
+  isCardRevealed.value = true
+}
 
-  constructor(rs: number) {
-    const zRand = Math.random()
-    this.zone = zRand < 0.62 ? 0 : zRand < 0.86 ? 1 : 2
-    const rRatio = Math.pow(Math.random(), 0.55)
-    this.r = rs * 1.08 + rRatio * (rs * 3.8)
-    this.angle = Math.random() * Math.PI * 2
-    this.speed = (0.028 / Math.sqrt(this.r / rs)) * (0.85 + Math.random() * 0.32)
-    this.turbPhase = Math.random() * Math.PI * 2
-    this.turbSpeed = Math.random() * 0.04 + 0.02
-    const taper = Math.max(0.18, 1 - this.r / (rs * 4.6))
-    this.rawHOffset = (Math.random() - 0.5) * 22 * taper
-    this.size = Math.random() * 2.0 + 1.0
-    this.twinklePhase = Math.random() * Math.PI * 2
-    this.twinkleSpeed = Math.random() * 0.09 + 0.03
-
-    const c = Math.random()
-    this.rgb =
-      c > 0.52
-        ? '255, 255, 255'
-        : c > 0.22
-          ? '226, 232, 240'
-          : c > 0.08
-            ? '248, 250, 252'
-            : '216, 180, 254'
-  }
-
-  update() {
-    this.angle = (this.angle + this.speed) % (Math.PI * 2)
-    this.twinklePhase += this.twinkleSpeed
-    this.turbPhase += this.turbSpeed
-  }
-
-  compute(cx: number, cy: number, rs: number) {
-    const cosA = Math.cos(this.angle)
-    const sinA = Math.sin(this.angle)
-    const turbR = this.r + Math.sin(this.turbPhase) * (rs * 0.05)
-
-    let u = 0
-    let v = 0
-    if (this.zone === 0) {
-      u = cosA * turbR
-      const dopplerSpread = cosA < 0 ? 1.45 : 0.85
-      v = sinA * (turbR * 0.26) + this.rawHOffset * dopplerSpread
-      this.brightness = Math.min(2.2, Math.max(0.38, 1.0 - cosA * 0.52))
-      this.isForeground = sinA >= -0.05
-      this.streakLen = this.speed * turbR * 1.1
-    } else if (this.zone === 1) {
-      const archR = rs * 1.42 + (turbR - rs) * 0.68
-      u = cosA * archR
-      v = -Math.abs(sinA) * (archR * 0.84) + this.rawHOffset * 0.45
-      this.isForeground = false
-      this.brightness = Math.min(1.8, Math.sin(this.angle) * 0.75 + 0.45)
-      this.streakLen = this.speed * archR * 0.8
-    } else {
-      const arcR = rs * 1.28 + (turbR - rs) * 0.38
-      u = cosA * arcR
-      v = Math.abs(sinA) * (arcR * 0.58) + this.rawHOffset * 0.35
-      this.isForeground = false
-      this.brightness = 0.85
-      this.streakLen = this.speed * arcR * 0.65
-    }
-
-    this.px = cx + (u * COS_TILT - v * SIN_TILT)
-    this.py = cy + (u * SIN_TILT + v * COS_TILT)
-    const du = -sinA * turbR * this.speed
-    const dv = cosA * turbR * 0.26 * this.speed
-    this.vx = du * COS_TILT - dv * SIN_TILT
-    this.vy = du * SIN_TILT + dv * COS_TILT
-  }
-
-  draw(ctx: CanvasRenderingContext2D, width: number, height: number, rs: number) {
-    if (this.px < 0 || this.px > width || this.py < 0 || this.py > height) return
-    const twinkle = Math.sin(this.twinklePhase) * 0.25 + 0.75
-    const outerR = rs * 3.3
-    const maxR = rs * 4.6
-    const fade = this.r > outerR ? Math.max(0, 1.0 - (this.r - outerR) / (maxR - outerR)) : 1.0
-    const alpha = Math.max(0, Math.min(1.0, this.brightness * twinkle * 0.9 * fade))
-    if (alpha <= 0.02) return
-
-    ctx.beginPath()
-    ctx.arc(this.px, this.py, this.size, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(${this.rgb}, ${alpha.toFixed(2)})`
-    ctx.fill()
-
-    if (this.streakLen > 1.2) {
-      const streakScale = 4.2
-      ctx.beginPath()
-      ctx.moveTo(this.px, this.py)
-      ctx.lineTo(this.px - this.vx * streakScale, this.py - this.vy * streakScale)
-      ctx.strokeStyle = `rgba(${this.rgb}, ${(alpha * 0.75).toFixed(2)})`
-      ctx.lineWidth = this.size * 0.85
-      ctx.stroke()
-    }
-  }
+const handleClaim = () => {
+  emit('complete')
 }
 
 onMounted(() => {
-  const canvas = canvasRef.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  const width = Math.max(320, window.innerWidth)
-  const height = Math.max(320, window.innerHeight)
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-  canvas.width = width * dpr
-  canvas.height = height * dpr
-  ctx.scale(dpr, dpr)
-
-  const cx = width / 2
-  const cy = height / 2
-  const scaleFactor = Math.min(width / 680, height / 400) * 1.15
-  const baseRs = Math.max(46, Math.min(76, Math.min(width, height) * 0.12))
-
-  const bhParticles = Array.from(
-    { length: width < 820 ? 280 : 420 },
-    () => new RelativisticParticle(baseRs),
-  )
-  const explosionParticles: ExplosionParticle[] = []
-  let exploded = false
-  const startTime = performance.now()
-
-  const drawGrid = () => {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)'
-    ctx.lineWidth = 1
-    const step = 34
-    for (let x = 0; x <= width; x += step) {
-      ctx.beginPath()
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x, height)
-      ctx.stroke()
-    }
-    for (let y = 0; y <= height; y += step) {
-      ctx.beginPath()
-      ctx.moveTo(0, y)
-      ctx.lineTo(width, y)
-      ctx.stroke()
-    }
-  }
-
-  const drawSolarSystem = (elapsedSec: number, absorbProgress = 0) => {
-    const shrink = Math.max(0, 1 - absorbProgress)
-    if (shrink <= 0.01) return
-
-    const sunR = 36 * scaleFactor * shrink
-    const sunGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, sunR)
-    sunGrad.addColorStop(0, '#ffffff')
-    sunGrad.addColorStop(0.45, '#c084fc')
-    sunGrad.addColorStop(1, 'rgba(139, 92, 246, 0)')
-    ctx.fillStyle = sunGrad
-    ctx.beginPath()
-    ctx.arc(cx, cy, sunR, 0, Math.PI * 2)
-    ctx.fill()
-
-    skillPlanets.forEach((p) => {
-      const orbR = p.orbit * scaleFactor * shrink
-      ctx.strokeStyle = `rgba(192, 132, 252, ${(0.28 * shrink).toFixed(2)})`
-      ctx.lineWidth = 1.2
-      ctx.beginPath()
-      ctx.ellipse(cx, cy, orbR, orbR * 0.54, -0.1, 0, Math.PI * 2)
-      ctx.stroke()
-
-      // Saat tersedot, planet berputar makin cepat masuk ke pusat blackhole
-      const spiralSpin = absorbProgress * 6.5 * (p.speed >= 0 ? 1 : -1)
-      const ang = p.angle + elapsedSec * p.speed + spiralSpin
-      const px = cx + Math.cos(ang) * orbR
-      const py = cy + Math.sin(ang) * (orbR * 0.54)
-      const pr = p.r * Math.max(0.4, scaleFactor * 0.85) * shrink
-
-      ctx.fillStyle = p.color
-      ctx.beginPath()
-      ctx.arc(px, py, pr, 0, Math.PI * 2)
-      ctx.fill()
-
-      if (shrink > 0.35) {
-        ctx.fillStyle = `rgba(248, 250, 252, ${(0.92 * shrink).toFixed(2)})`
-        ctx.font = '600 12px monospace'
-        ctx.textAlign = 'center'
-        ctx.fillText(p.label, px, py - pr - 7)
-      }
-    })
-  }
-
-  const spawnExplosion = () => {
-    if (exploded) return
-    exploded = true
-    for (let i = 0; i < 95; i++) {
-      const a = Math.random() * Math.PI * 2
-      const spd = (3.5 + Math.random() * 11) * scaleFactor
-      explosionParticles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd,
-        r: (2.5 + Math.random() * 6.5) * scaleFactor,
-        life: 1,
-        color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#c084fc' : '#8b5cf6',
-      })
-    }
-  }
-
-  const drawHabibBlackHole = (progress: number) => {
-    const s = Math.min(1, progress)
-    const rs = baseRs * s
-    if (rs <= 2) return
-
-    // 1. Background Plasma Arches (dari hero-editorial.js)
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.rotate(TILT_RAD)
-
-    const maxArchR = rs * 2.34
-    const archGrad = ctx.createLinearGradient(-maxArchR, 0, maxArchR, 0)
-    archGrad.addColorStop(0.0, 'transparent')
-    archGrad.addColorStop(0.08, 'rgba(255, 255, 255, 0.45)')
-    archGrad.addColorStop(0.3, 'rgba(255, 255, 255, 0.75)')
-    archGrad.addColorStop(0.7, 'rgba(226, 232, 240, 0.6)')
-    archGrad.addColorStop(0.92, 'rgba(168, 85, 247, 0.25)')
-    archGrad.addColorStop(1.0, 'transparent')
-
-    for (let k = 0; k < 6; k++) {
-      const frac = k / 5
-      const curR = rs * 1.16 + frac * (rs * 1.18)
-      const strokeW = 4 + (1 - Math.abs(frac - 0.45) * 1.8) * 14
-      ctx.beginPath()
-      ctx.ellipse(0, 0, curR, curR * 0.86, 0, Math.PI, Math.PI * 2, false)
-      ctx.strokeStyle = archGrad
-      ctx.lineWidth = Math.max(2, strokeW)
-      ctx.stroke()
-    }
-
-    for (let j = 0; j < 4; j++) {
-      const frac = j / 3
-      const diskR = rs * 1.25 + frac * (rs * 3.2)
-      const strokeW = 5 + (1 - frac) * 12
-      const alpha = 0.18 + (1 - frac) * 0.35
-      ctx.beginPath()
-      ctx.ellipse(0, 0, diskR, diskR * 0.24, 0, Math.PI, Math.PI * 2, false)
-      ctx.strokeStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`
-      ctx.lineWidth = strokeW
-      ctx.stroke()
-    }
-    ctx.restore()
-
-    // 2. Update & Draw Background Particles
-    for (const pt of bhParticles) {
-      pt.update()
-      pt.compute(cx, cy, rs)
-      if (!pt.isForeground) pt.draw(ctx, width, height, rs)
-    }
-
-    // 3. Singularity Core (Event Horizon + Photon Ring)
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.rotate(TILT_RAD)
-    for (let m = 0; m < 4; m++) {
-      const frac = m / 3
-      const arcR = rs * 1.22 + frac * (rs * 0.42)
-      const strokeW = 4 + (1 - frac) * 8
-      const alpha = 0.25 + (1 - frac) * 0.45
-      ctx.beginPath()
-      ctx.ellipse(0, 0, arcR, arcR * 0.54, 0, 0, Math.PI, false)
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`
-      ctx.lineWidth = strokeW
-      ctx.stroke()
-    }
-    ctx.restore()
-
-    ctx.beginPath()
-    ctx.arc(cx, cy, rs * 1.05, 0, Math.PI * 2)
-    ctx.strokeStyle = '#ffffff'
-    ctx.lineWidth = 2.4
-    ctx.stroke()
-
-    ctx.beginPath()
-    ctx.arc(cx, cy, rs * 1.02, 0, Math.PI * 2)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'
-    ctx.lineWidth = 1.2
-    ctx.stroke()
-
-    ctx.beginPath()
-    ctx.arc(cx, cy, rs, 0, Math.PI * 2)
-    ctx.fillStyle = '#000000'
-    ctx.fill()
-
-    // 4. Foreground Plasma Disk & Equatorial Beam
-    ctx.save()
-    ctx.translate(cx, cy)
-    ctx.rotate(TILT_RAD)
-
-    const maxDiskR = rs * 4.4
-    const diskGrad = ctx.createLinearGradient(-maxDiskR, 0, maxDiskR, 0)
-    diskGrad.addColorStop(0.0, 'transparent')
-    diskGrad.addColorStop(0.06, 'rgba(255, 255, 255, 0.85)')
-    diskGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0.98)')
-    diskGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.85)')
-    diskGrad.addColorStop(0.85, 'rgba(203, 213, 225, 0.35)')
-    diskGrad.addColorStop(1.0, 'transparent')
-
-    for (let i = 0; i < 7; i++) {
-      const frac = i / 6
-      const curR = rs * 1.08 + frac * (maxDiskR - rs * 1.08)
-      const strokeW = 4 + (1 - frac) * 16
-      ctx.beginPath()
-      ctx.ellipse(0, 0, curR, curR * 0.25, 0, 0, Math.PI, false)
-      ctx.strokeStyle = diskGrad
-      ctx.lineWidth = Math.max(1.8, strokeW)
-      ctx.stroke()
-    }
-
-    ctx.beginPath()
-    ctx.moveTo(-maxDiskR * 0.95, 0)
-    ctx.quadraticCurveTo(-rs * 1.2, 10, 0, 8)
-    ctx.quadraticCurveTo(rs * 1.2, 8, maxDiskR * 0.85, 0)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
-    ctx.lineWidth = 5
-    ctx.stroke()
-    ctx.restore()
-
-    // 5. Foreground Particles
-    for (const pt of bhParticles) {
-      if (pt.isForeground) pt.draw(ctx, width, height, rs)
-    }
-  }
-
-  const render = (now: number) => {
-    const elapsedMs = now - startTime
-    const elapsedSec = elapsedMs / 1000
-
-    ctx.fillStyle = '#030306'
-    ctx.fillRect(0, 0, width, height)
-    drawGrid()
-
-    if (elapsedMs < 1050) {
-      phase.value = 'solar'
-      drawSolarSystem(elapsedSec, 0)
-    } else if (elapsedMs < 1750) {
-      phase.value = 'warning'
-      drawSolarSystem(elapsedSec, 0)
-    } else if (elapsedMs < 3650) {
-      phase.value = 'blackhole'
-      const bhOpen = Math.min(1, (elapsedMs - 1750) / 480)
-      // Tata surya tersedot masuk ke dalam blackhole setelah warning
-      const absorbProgress = Math.min(1, (elapsedMs - 1750) / 1150)
-      drawHabibBlackHole(bhOpen)
-      drawSolarSystem(elapsedSec, absorbProgress * absorbProgress)
-    } else if (elapsedMs < 4350) {
-      phase.value = 'explode'
-      const ep = (elapsedMs - 3650) / 700
-      spawnExplosion()
-
-      // Blackhole menyusut lalu meledak dengan shockwave + partikel supernova
-      if (ep < 0.25) {
-        drawHabibBlackHole(1 - ep * 3.5)
-      }
-
-      const waveR = ep * Math.max(width, height) * 0.72
-      ctx.strokeStyle = `rgba(216, 180, 254, ${Math.max(0, 1 - ep).toFixed(2)})`
-      ctx.lineWidth = Math.max(1.5, (1 - ep) * 10)
-      ctx.beginPath()
-      ctx.arc(cx, cy, waveR, 0, Math.PI * 2)
-      ctx.stroke()
-
-      explosionParticles.forEach((pt) => {
-        pt.x += pt.vx
-        pt.y += pt.vy
-        pt.life = Math.max(0, pt.life - 0.022)
-        ctx.globalAlpha = pt.life
-        ctx.fillStyle = pt.color
-        ctx.beginPath()
-        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2)
-        ctx.fill()
-      })
-      ctx.globalAlpha = 1
-    } else {
-      emit('complete')
-      return
-    }
-
-    rafId = requestAnimationFrame(render)
-  }
-
-  rafId = requestAnimationFrame(render)
+  startSequence()
 })
 
 onUnmounted(() => {
-  cancelAnimationFrame(rafId)
+  clearTimers()
 })
 </script>
 
 <template>
-  <div class="habib-intro-wrap" :class="`phase-${phase}`">
-    <canvas ref="canvasRef" class="habib-intro-canvas"></canvas>
+  <div
+    class="nrg-showcase-root"
+    :class="{ 'is-card-revealed': isCardRevealed, 'is-playing': isShowcasePlaying }"
+    @click="skipAnimation"
+  >
+    <!-- Kilatan Cahaya Pembuka (Fase 1) -->
+    <div v-if="showFlash" class="nrg-entry-flash" aria-hidden="true"></div>
 
-    <div v-if="phase === 'solar'" class="habib-overlay-tag">
-      SKILL SOLAR SYSTEM INITIALIZED
+    <!-- Banner Puncak (Fase 2+) -->
+    <header class="nrg-congrats-banner" :class="{ 'is-visible': showCongrats }">
+      <span class="nrg-unlock-kicker">NEW VEHICLE UNLOCKED</span>
+      <h2 class="nrg-unlock-title">CONGRATS!</h2>
+    </header>
+
+    <!-- Ledakan Confetti / Percikan Api Oranye-Emas (Fase 2) -->
+    <div v-if="showConfetti" class="nrg-confetti-burst" aria-hidden="true">
+      <span
+        v-for="c in confettiPieces"
+        :key="c.id"
+        class="nrg-spark"
+        :style="{
+          '--sp-angle': c.angle,
+          '--sp-dist': c.dist,
+          '--sp-color': c.color,
+          '--sp-delay': c.delay,
+        }"
+      ></span>
     </div>
 
-    <div v-else-if="phase === 'warning'" class="habib-warning-banner">
-      <span class="warn-badge">WARNING</span>
-      <strong>SYSTEM DESTABILIZED · COLLAPSING INTO BLACK HOLE</strong>
+    <!-- Panggung Utama: Wadah 3D Motor + Garis Penghubung + Character Card -->
+    <div class="nrg-stage-layout">
+      <!-- Wadah 3D Motor NRG-500 -->
+      <div class="nrg-motor-pane">
+        <div class="nrg-floor-aura" aria-hidden="true"></div>
+        <NrgModel :showcase-mode="true" :phase="phase" :external-auto-rotate="isCardRevealed" />
+      </div>
+
+      <!-- Garis Penghubung Aura Oranye-Emas -->
+      <div v-if="isCardRevealed" class="nrg-aura-bridge" aria-hidden="true"></div>
+
+      <!-- Character Card Habib (Muncul di Fase 4 dengan Spring + Shimmer + Klaim Hadiah) -->
+      <article v-if="isCardRevealed" class="nrg-character-card" @click.stop>
+        <div class="nrg-card-shimmer" aria-hidden="true"></div>
+
+        <div class="nrg-card-top">
+          <span class="nrg-card-badge"
+            >ABSEN {{ String(props.student.displayAbsen).padStart(2, '0') }} · SPECIAL UNIT</span
+          >
+          <span class="nrg-card-vehicle-tag">NRG-500 SPEC</span>
+        </div>
+
+        <div class="nrg-card-body">
+          <div class="nrg-avatar-frame">
+            <img :src="props.student.photo" :alt="props.student.name" class="nrg-avatar-img" />
+          </div>
+
+          <div class="nrg-card-info">
+            <h3 class="nrg-card-name">{{ props.student.name }}</h3>
+            <p class="nrg-card-role">{{ props.student.role ?? 'Anggota XI RPL 2' }}</p>
+
+            <div class="nrg-card-tags">
+              <span
+                v-for="tag in props.student.theme?.tags ?? ['NRG-500', '3D Modeling']"
+                :key="tag"
+                class="nrg-tag"
+              >
+                {{ tag }}
+              </span>
+            </div>
+
+            <div class="nrg-card-actions">
+              <button type="button" class="nrg-claim-btn" @click="handleClaim">Klaim Hadiah</button>
+              <a
+                v-if="props.student.portfolio"
+                :href="props.student.portfolio"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="nrg-porto-link"
+              >
+                Lihat Portofolio ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
     </div>
 
-    <div v-else-if="phase === 'blackhole'" class="habib-overlay-tag habib-overlay-bh">
-      ABSORBING SOLAR SYSTEM · RELEASING BLACK HOLE
-    </div>
-
-    <div v-else class="habib-overlay-tag habib-overlay-bh">
-      SINGULARITY SUPERNOVA!
-    </div>
+    <p v-if="isShowcasePlaying" class="nrg-skip-hint">Ketuk di mana saja untuk lewati</p>
   </div>
 </template>
 
 <style scoped>
-.habib-intro-wrap {
+.nrg-showcase-root {
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: #030306;
-}
-
-.habib-intro-wrap.phase-warning {
-  animation: habib-warn-shake 0.14s infinite;
-}
-
-@keyframes habib-warn-shake {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-3px, 2px);
-  }
-  75% {
-    transform: translate(3px, -2px);
-  }
-}
-
-.habib-intro-canvas {
-  display: block;
   width: 100%;
   height: 100%;
-}
-
-.habib-overlay-tag {
-  position: absolute;
-  left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
-  padding: 0.36rem 0.95rem;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.78);
-  border: 1px solid rgba(192, 132, 252, 0.45);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #e9d5ff;
-  white-space: nowrap;
-}
-
-.habib-overlay-bh {
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-}
-
-.habib-warning-banner {
-  position: absolute;
-  inset: 0;
+  min-height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem;
-  padding: 1rem;
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.22), rgba(0, 0, 0, 0.65));
-  text-align: center;
+  padding: 1.25rem;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(245, 158, 11, 0.16) 0%,
+    #090c14 55%,
+    #040508 100%
+  );
+  color: #f8fafc;
 }
 
-.warn-badge {
-  padding: 0.3rem 0.9rem;
-  border-radius: 4px;
-  background: #ef4444;
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 800;
+.nrg-showcase-root.is-playing {
+  cursor: pointer;
+}
+
+.nrg-entry-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at center,
+    #ffffff 0%,
+    rgba(251, 146, 60, 0.72) 45%,
+    transparent 78%
+  );
+  animation: nrgFlashOut 0.52s ease-out forwards;
+}
+
+.nrg-congrats-banner {
+  position: absolute;
+  top: clamp(1rem, 3.5vh, 2rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 12;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nrg-congrats-banner.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.nrg-unlock-kicker {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde047;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.18em;
 }
 
-.habib-warning-banner strong {
-  font-family: var(--font-mono);
-  font-size: clamp(0.85rem, 2.2vw, 1.1rem);
-  color: #fecaca;
+.nrg-unlock-title {
+  margin: 0.35rem 0 0;
+  font-family: 'Orbitron', var(--font-sans, sans-serif);
+  font-size: clamp(1.65rem, 4vw, 2.7rem);
+  font-weight: 900;
   letter-spacing: 0.08em;
+  background: linear-gradient(135deg, #ffffff 0%, #fde047 50%, #f97316 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nrg-confetti-burst {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.nrg-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--sp-color);
+  opacity: 0;
+  animation: nrgSparkFly 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--sp-delay) forwards;
+}
+
+.nrg-stage-layout {
+  position: relative;
+  z-index: 6;
+  width: min(1100px, 100%);
+  height: min(620px, 82vh);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transition: gap 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-card-revealed .nrg-stage-layout {
+  gap: 1.25rem;
+}
+
+.nrg-motor-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  transition:
+    flex-basis 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.is-card-revealed .nrg-motor-pane {
+  flex: 0 0 47%;
+  width: 47%;
+  height: 86%;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(245, 158, 11, 0.14),
+    rgba(9, 12, 20, 0.7) 75%
+  );
+  box-shadow: none;
+}
+
+.nrg-floor-aura {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  width: 72%;
+  height: 70px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+}
+
+.nrg-aura-bridge {
+  flex: 0 0 28px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(251, 146, 60, 0.85),
+    rgba(253, 224, 71, 0.9),
+    rgba(251, 146, 60, 0.85)
+  );
+  box-shadow: none;
+  animation: bridgeFadeIn 0.45s ease-out 0.15s both;
+}
+
+.nrg-character-card {
+  position: relative;
+  flex: 1 1 50%;
+  max-width: 520px;
+  padding: 1.5rem;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(20, 22, 32, 0.96) 0%, rgba(10, 12, 18, 0.98) 100%);
+  border: 1.5px solid rgba(251, 146, 60, 0.65);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+  animation: cardSpringIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+}
+
+.nrg-card-shimmer {
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(253, 224, 71, 0.22) 48%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(251, 146, 60, 0.18) 52%,
+    transparent 100%
+  );
+  transform: translateY(-100%);
+  animation: cardShimmerSweep 0.95s ease-out 0.45s forwards;
+}
+
+.nrg-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.nrg-card-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fde047;
+}
+
+.nrg-card-vehicle-tag {
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.18);
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  color: #fdba74;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.nrg-card-body {
+  display: grid;
+  grid-template-columns: 145px 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.nrg-avatar-frame {
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(251, 146, 60, 0.5);
+  background: radial-gradient(circle at 50% 30%, rgba(245, 158, 11, 0.22), #090b10 80%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.nrg-avatar-img {
+  width: 96%;
+  height: 96%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.nrg-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nrg-card-name {
+  margin: 0;
+  font-family: 'Orbitron', var(--font-sans, sans-serif);
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.nrg-card-role {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.86rem;
+}
+
+.nrg-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.nrg-tag {
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(251, 146, 60, 0.3);
+  font-size: 0.72rem;
+  color: #e2e8f0;
+}
+
+.nrg-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.nrg-claim-btn {
+  padding: 0.72rem 1.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f97316, #f59e0b, #fde047);
+  color: #09090b;
+  font-family: 'Orbitron', var(--font-sans, sans-serif);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+}
+
+.nrg-claim-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.nrg-porto-link {
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 146, 60, 0.4);
+  color: #fde047;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nrg-skip-hint {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: rgba(226, 232, 240, 0.65);
+  pointer-events: none;
+}
+
+/* Mobile-First Layout: di layar HP, motor geser ke atas & Character Card muncul di bawah */
+@media (max-width: 768px) {
+  .nrg-showcase-root {
+    padding: 4.5rem 0.9rem 1.25rem;
+    justify-content: flex-start;
+  }
+
+  .nrg-stage-layout {
+    flex-direction: column;
+    height: calc(100vh - 6rem);
+    min-height: 0;
+  }
+
+  .is-card-revealed .nrg-stage-layout {
+    gap: 0.75rem;
+  }
+
+  .is-card-revealed .nrg-motor-pane {
+    flex: 0 0 38%;
+    width: 100%;
+    height: 38%;
+  }
+
+  .nrg-aura-bridge {
+    flex: 0 0 14px;
+    width: 2px;
+    height: 14px;
+    background: linear-gradient(180deg, rgba(251, 146, 60, 0.85), rgba(253, 224, 71, 0.9));
+  }
+
+  .nrg-character-card {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    padding: 1.1rem;
+    overflow-y: auto;
+  }
+
+  .nrg-card-body {
+    grid-template-columns: 96px 1fr;
+    gap: 0.9rem;
+  }
+}
+
+@keyframes nrgFlashOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nrgSparkFly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--sp-angle)) translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--sp-angle)) translateX(var(--sp-dist)) scale(0.35);
+  }
+}
+
+@keyframes bridgeFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cardSpringIn {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardShimmerSweep {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(130%);
+  }
 }
 </style>

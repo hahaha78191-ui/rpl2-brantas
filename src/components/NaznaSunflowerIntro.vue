@@ -144,7 +144,7 @@ onUnmounted(() => {
 .sun-glow-sky {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 38%, rgba(250, 204, 21, 0.42), transparent 58%);
+  background: none;
   pointer-events: none;
 }
 
@@ -194,7 +194,9 @@ onUnmounted(() => {
 .seed-core {
   transform: scale(0.08);
   opacity: 0;
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease;
 }
 
 .sunflower-intro-wrap.phase-bloom .bud-core,

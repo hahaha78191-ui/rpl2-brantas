@@ -11,7 +11,9 @@ let activeAudioEl: HTMLAudioElement | null = null
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctx) return null
   if (!activeCtx || activeCtx.state === 'closed') {
     activeCtx = new Ctx()
@@ -279,7 +281,9 @@ export function playSpecialBacksound(absen: number): void {
       const waltz = [349.23, 440, 523.25, 659.25, 587.33, 698.46, 880, 1046.5]
       waltz.forEach((f, i) => playTone(ctx, f, 0.08 + i * 0.21, 0.58, 'sine', 0.12))
       schedule(1820, () => {
-        ;[523.25, 659.25, 783.99, 1046.5].forEach((f) => playTone(ctx, f, 0, 1.05, 'triangle', 0.11))
+        ;[523.25, 659.25, 783.99, 1046.5].forEach((f) =>
+          playTone(ctx, f, 0, 1.05, 'triangle', 0.11),
+        )
       })
       break
     }

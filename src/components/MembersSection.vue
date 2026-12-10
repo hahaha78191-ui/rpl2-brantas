@@ -217,9 +217,22 @@ onUnmounted(() => {
             <stop offset="100%" stop-color="#C084FC" stop-opacity="1" />
           </linearGradient>
         </defs>
-        <circle cx="620" cy="350" r="240" stroke="url(#habibArc)" stroke-width="1" stroke-dasharray="6 8" opacity="0.45" />
+        <circle
+          cx="620"
+          cy="350"
+          r="240"
+          stroke="url(#habibArc)"
+          stroke-width="1"
+          stroke-dasharray="6 8"
+          opacity="0.45"
+        />
         <circle cx="620" cy="350" r="330" stroke="url(#habibArc)" stroke-width="1" opacity="0.25" />
-        <path d="M120 140 L260 110 L370 190 L510 150" stroke="#8B5CF6" stroke-width="1" opacity="0.45" />
+        <path
+          d="M120 140 L260 110 L370 190 L510 150"
+          stroke="#8B5CF6"
+          stroke-width="1"
+          opacity="0.45"
+        />
         <circle cx="120" cy="140" r="3" fill="#FFFFFF" />
         <circle cx="260" cy="110" r="3.5" fill="#A855F7" />
         <circle cx="370" cy="190" r="3" fill="#C084FC" />
@@ -243,18 +256,30 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-else-if="activeDecor === 'terminal'" class="decor-layer decor-terminal" aria-hidden="true">
+    <div
+      v-else-if="activeDecor === 'terminal'"
+      class="decor-layer decor-terminal"
+      aria-hidden="true"
+    >
       <div class="terminal-dots"></div>
       <div class="terminal-bracket terminal-left">[</div>
       <div class="terminal-bracket terminal-right">]</div>
     </div>
 
-    <div v-else-if="activeDecor === 'editorial'" class="decor-layer decor-editorial" aria-hidden="true">
+    <div
+      v-else-if="activeDecor === 'editorial'"
+      class="decor-layer decor-editorial"
+      aria-hidden="true"
+    >
       <div class="editorial-ring"></div>
       <div class="editorial-dots"></div>
     </div>
 
-    <div v-else-if="activeDecor === 'neobrutal'" class="decor-layer decor-neobrutal" aria-hidden="true">
+    <div
+      v-else-if="activeDecor === 'neobrutal'"
+      class="decor-layer decor-neobrutal"
+      aria-hidden="true"
+    >
       <div class="neobrutal-block neobrutal-1"></div>
       <div class="neobrutal-block neobrutal-2"></div>
     </div>
@@ -332,8 +357,12 @@ onUnmounted(() => {
           </div>
           <div class="bg-fullname-row">
             <div class="bg-fullname-track bg-fullname-outline marquee-left">
-              <span>{{ currentStudent?.nickname }} • XI RPL 2 • {{ currentStudent?.nickname }} • </span>
-              <span>{{ currentStudent?.nickname }} • XI RPL 2 • {{ currentStudent?.nickname }} • </span>
+              <span
+                >{{ currentStudent?.nickname }} • XI RPL 2 • {{ currentStudent?.nickname }} •
+              </span>
+              <span
+                >{{ currentStudent?.nickname }} • XI RPL 2 • {{ currentStudent?.nickname }} •
+              </span>
             </div>
           </div>
           <div class="bg-fullname-row">
@@ -406,7 +435,11 @@ onUnmounted(() => {
           <div class="center-showcase">
             <div class="member-portrait-wrap">
               <div class="portrait-aura" aria-hidden="true"></div>
-              <div v-if="currentStudent?.absen === 32" class="member-raihaan-waifus" aria-hidden="true">
+              <div
+                v-if="currentStudent?.absen === 32"
+                class="member-raihaan-waifus"
+                aria-hidden="true"
+              >
                 <img :src="waifuYotsuba" alt="Yotsuba" class="m-waifu mw-top-left from-top" />
                 <img :src="waifuMiko" alt="Miko" class="m-waifu mw-top-center from-top" />
                 <img :src="waifuIchika" alt="Ichika" class="m-waifu mw-top-right from-top" />
@@ -490,7 +523,9 @@ onUnmounted(() => {
   display: flex;
   align-items: stretch;
   padding: 5.2rem 0 1.5rem;
-  transition: background-color 0.45s ease, color 0.45s ease;
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease;
 }
 
 /* Tema khusus Habib Alfino (Void Black & Cosmic Violet - habib-alfino.my.id) */
@@ -571,7 +606,7 @@ onUnmounted(() => {
 .habib-orb {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.48;
+  display: none;
   pointer-events: none;
 }
 
@@ -660,7 +695,9 @@ onUnmounted(() => {
   background: var(--m-surface);
   color: var(--m-text);
   text-decoration: none;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .project-display-card:hover {
@@ -718,7 +755,10 @@ onUnmounted(() => {
   font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .portfolio-btn:hover {
@@ -771,15 +811,7 @@ onUnmounted(() => {
 }
 
 .decor-glow-orb {
-  position: absolute;
-  width: 640px;
-  height: 640px;
-  top: -220px;
-  right: 4%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--m-accent) 0%, transparent 68%);
-  opacity: 0.16;
-  pointer-events: none;
+  display: none;
 }
 
 .decor-corner {
@@ -1028,7 +1060,10 @@ onUnmounted(() => {
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .ctrl-btn:hover {
@@ -1220,7 +1255,9 @@ onUnmounted(() => {
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .proj-arrow-btn:hover {
@@ -1254,7 +1291,9 @@ onUnmounted(() => {
   background: var(--m-surface);
   color: var(--m-text);
   text-decoration: none;
-  transition: transform 0.18s ease, border-color 0.2s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease;
 }
 
 .project-menu-item:hover {
@@ -1464,8 +1503,7 @@ onUnmounted(() => {
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, var(--m-ghost, rgba(2, 132, 199, 0.22)) 0%, transparent 70%);
-  border: 1.5px dashed var(--m-border, rgba(2, 132, 199, 0.25));
+  display: none;
   pointer-events: none;
   z-index: 0;
 }

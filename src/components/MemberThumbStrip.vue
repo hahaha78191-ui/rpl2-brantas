@@ -24,12 +24,10 @@ watch(
 
     const isVertical = window.innerWidth > 900
     if (isVertical) {
-      const targetTop =
-        activeBtn.offsetTop - strip.clientHeight / 2 + activeBtn.offsetHeight / 2
+      const targetTop = activeBtn.offsetTop - strip.clientHeight / 2 + activeBtn.offsetHeight / 2
       strip.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     } else {
-      const targetLeft =
-        activeBtn.offsetLeft - strip.clientWidth / 2 + activeBtn.offsetWidth / 2
+      const targetLeft = activeBtn.offsetLeft - strip.clientWidth / 2 + activeBtn.offsetWidth / 2
       strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
     }
   },
@@ -58,12 +56,20 @@ const getThumbVars = (student: Student) => {
       :aria-selected="idx === activeIndex"
       @click="emit('select', idx)"
     >
-      <img :src="student.photo" :alt="student.name" loading="lazy" decoding="async" class="thumb-img" />
+      <img
+        :src="student.photo"
+        :alt="student.name"
+        loading="lazy"
+        decoding="async"
+        class="thumb-img"
+      />
       <div class="thumb-meta">
         <span class="thumb-num">{{ String(idx + 1).padStart(2, '0') }}</span>
         <span class="thumb-name">
           {{ student.nickname }}
-          <span v-if="student.portfolio" class="thumb-web" title="Memiliki website portfolio">W</span>
+          <span v-if="student.portfolio" class="thumb-web" title="Memiliki website portfolio"
+            >W</span
+          >
         </span>
       </div>
     </button>
@@ -112,7 +118,11 @@ const getThumbVars = (student: Student) => {
   background: #101010;
   color: #f8fafc;
   cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    color 0.2s ease;
 }
 
 .thumb-item.has-theme {
@@ -156,7 +166,7 @@ const getThumbVars = (student: Student) => {
   background: #0284c7;
   color: #ffffff;
   transform: translateX(-6px);
-  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
 }
 
 .thumb-img {

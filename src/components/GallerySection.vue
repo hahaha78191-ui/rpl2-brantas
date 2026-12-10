@@ -23,7 +23,7 @@ const activePhotoNumber = computed(() => {
 })
 const formattedTotal = computed(() => String(totalPhotos.value).padStart(2, '0'))
 const activeLightboxItem = computed(() =>
-  lightboxIndex.value !== null ? galleryItems[lightboxIndex.value] ?? null : null,
+  lightboxIndex.value !== null ? (galleryItems[lightboxIndex.value] ?? null) : null,
 )
 
 const openLightbox = (index: number) => {
@@ -112,7 +112,10 @@ onUnmounted(() => {
             <span class="counter-total">{{ formattedTotal }}</span>
           </div>
           <div class="gallery-progress-track" aria-hidden="true">
-            <span class="gallery-progress-fill" :style="{ width: `${scrollProgress * 100}%` }"></span>
+            <span
+              class="gallery-progress-fill"
+              :style="{ width: `${scrollProgress * 100}%` }"
+            ></span>
           </div>
         </div>
       </header>
@@ -310,7 +313,7 @@ onUnmounted(() => {
 
 .gallery-frame:hover {
   border-color: rgba(56, 189, 248, 0.6);
-  box-shadow: 0 24px 54px rgba(2, 132, 199, 0.22);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
 }
 
 .gallery-photo {
@@ -409,7 +412,9 @@ onUnmounted(() => {
   color: #ffffff;
   font-size: 1.25rem;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .lightbox-close {

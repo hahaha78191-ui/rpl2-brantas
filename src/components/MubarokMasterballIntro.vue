@@ -112,11 +112,7 @@ onMounted(() => {
       ctx.fill()
       ctx.stroke()
 
-      const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.9)
-      coreGlow.addColorStop(0, 'rgba(34, 197, 94, 0.9)')
-      coreGlow.addColorStop(0.5, 'rgba(168, 85, 247, 0.55)')
-      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
-      ctx.fillStyle = coreGlow
+      ctx.fillStyle = '#1f2937'
       ctx.beginPath()
       ctx.ellipse(0, 0, r * 0.9, 16 * openAmt, 0, 0, Math.PI * 2)
       ctx.fill()
@@ -216,17 +212,7 @@ onMounted(() => {
     ctx.ellipse(0, 2, r + 1, 9, 0, 0, Math.PI * 2)
     ctx.fill()
 
-    const btnGrad = ctx.createRadialGradient(-3, -1, 2, 0, 2, 16)
-    if (buttonGlow) {
-      btnGrad.addColorStop(0, '#fecaca')
-      btnGrad.addColorStop(0.55, '#ef4444')
-      btnGrad.addColorStop(1, '#7f1d1d')
-    } else {
-      btnGrad.addColorStop(0, '#ffffff')
-      btnGrad.addColorStop(0.7, '#e2e8f0')
-      btnGrad.addColorStop(1, '#94a3b8')
-    }
-    ctx.fillStyle = btnGrad
+    ctx.fillStyle = buttonGlow ? '#dc7777' : '#cbd5e1'
     ctx.strokeStyle = '#0f172a'
     ctx.lineWidth = 3.5
     ctx.beginPath()

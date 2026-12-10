@@ -5,15 +5,24 @@ import { useGsapContext } from '@/composables/useGsapAnimations'
 
 const aboutRef = ref<HTMLElement | null>(null)
 const { gsap, initGsap } = useGsapContext(() => aboutRef.value)
-const highlightedWords = new Set(['sekadar', 'belajar', 'ide', 'kode', 'karya', 'kreatif', 'depan.'])
+const highlightedWords = new Set([
+  'sekadar',
+  'belajar',
+  'ide',
+  'kode',
+  'karya',
+  'kreatif',
+  'depan.',
+])
 let highlightColor = 0
-const storyWords = `${classInfo.name} bukan sekadar kelas tapi ruang untuk belajar bersama berbagi ide menulis kode menciptakan karya digital menghadapi tantangan tumbuh kreatif menjaga kebersamaan dan membangun masa depan.`
-  .split(/\s+/)
-  .map((text, index) => ({
-    text,
-    initial: index < 5,
-    highlight: highlightedWords.has(text) ? highlightColor++ % 5 : null,
-  }))
+const storyWords =
+  `${classInfo.name} bukan sekadar kelas tapi ruang untuk belajar bersama berbagi ide menulis kode menciptakan karya digital menghadapi tantangan tumbuh kreatif menjaga kebersamaan dan membangun masa depan.`
+    .split(/\s+/)
+    .map((text, index) => ({
+      text,
+      initial: index < 5,
+      highlight: highlightedWords.has(text) ? highlightColor++ % 5 : null,
+    }))
 const storyAccessibleText = storyWords.map((word) => word.text).join(' ')
 const animatedWordCount = Math.max(1, storyWords.filter((word) => !word.initial).length)
 const highlightDarkColors = ['#06121a', '#06160b', '#191400', '#1b0508', '#14081d']
@@ -95,16 +104,8 @@ onMounted(() => {
           { opacity: 1, scale: 1, duration: 0.08, ease: 'back.out(2)' },
           0,
         )
-        .to(
-          '.about-orbit-dot',
-          { cx: 140, cy: 32, duration: orbitStep, ease: 'none' },
-          0,
-        )
-        .to(
-          '.about-orbit-dot',
-          { cx: 430, cy: 36, duration: orbitStep, ease: 'none' },
-          orbitStep,
-        )
+        .to('.about-orbit-dot', { cx: 140, cy: 32, duration: orbitStep, ease: 'none' }, 0)
+        .to('.about-orbit-dot', { cx: 430, cy: 36, duration: orbitStep, ease: 'none' }, orbitStep)
         .to(
           '.about-orbit-dot',
           { cx: 516, cy: 96, duration: orbitStep, ease: 'none' },
@@ -349,7 +350,8 @@ onMounted(() => {
               word.initial ? 'about-word-initial' : '',
               word.highlight !== null ? `about-word-highlight-${word.highlight}` : '',
             ]"
-          >{{ word.text }}</span>
+            >{{ word.text }}</span
+          >
         </p>
       </div>
     </div>
@@ -366,7 +368,7 @@ onMounted(() => {
       <span class="about-story-note about-story-note-bottom">LEARN · BUILD · GROW</span>
     </div>
   </section>
-</template> 
+</template>
 
 <style scoped>
 .about-section {
@@ -624,7 +626,7 @@ onMounted(() => {
   height: 0.65rem;
   border: 2px solid #050505;
   border-radius: 50%;
-  box-shadow: 0 0 16px currentColor;
+  box-shadow: none;
   transform: translate(-50%, -50%);
 }
 
@@ -855,5 +857,4 @@ onMounted(() => {
     font-size: 0.58rem;
   }
 }
-
 </style>

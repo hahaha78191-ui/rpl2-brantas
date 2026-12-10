@@ -31,7 +31,7 @@ const phase = ref<'portal' | 'heroes' | 'bio-blur' | 'bio-glitch' | 'bio-clear'>
 const timers: number[] = []
 
 const activeHero = computed(() =>
-  activeHeroIndex.value !== null ? heroes[activeHeroIndex.value] ?? null : null,
+  activeHeroIndex.value !== null ? (heroes[activeHeroIndex.value] ?? null) : null,
 )
 
 onMounted(() => {
@@ -47,9 +47,12 @@ onMounted(() => {
   heroes.forEach((_, idx) => {
     if (idx > 0) {
       timers.push(
-        window.setTimeout(() => {
-          activeHeroIndex.value = idx
-        }, 680 + idx * 720),
+        window.setTimeout(
+          () => {
+            activeHeroIndex.value = idx
+          },
+          680 + idx * 720,
+        ),
       )
     }
   })
@@ -88,12 +91,6 @@ onUnmounted(() => {
       <div class="portal-ambient-spill"></div>
       <svg class="sv-portal-svg" viewBox="0 0 600 600" fill="none">
         <defs>
-          <radialGradient id="svCoreGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ffffff" />
-            <stop offset="55%" stop-color="#fef9c3" />
-            <stop offset="82%" stop-color="#a3e635" stop-opacity="0.7" />
-            <stop offset="100%" stop-color="#ec4899" stop-opacity="0" />
-          </radialGradient>
           <linearGradient id="hexOuterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#fde047" />
             <stop offset="45%" stop-color="#ec4899" />
@@ -104,7 +101,13 @@ onUnmounted(() => {
             <stop offset="50%" stop-color="#22d3ee" />
             <stop offset="100%" stop-color="#f43f5e" />
           </linearGradient>
-          <pattern id="comicStripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <pattern
+            id="comicStripes"
+            width="12"
+            height="12"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(35)"
+          >
             <rect width="6" height="12" fill="#f472b6" />
             <rect x="6" width="6" height="12" fill="#3b0764" />
           </pattern>
@@ -112,8 +115,16 @@ onUnmounted(() => {
 
         <!-- Pecahan komik / duri glitch di sekeliling portal -->
         <g class="sv-shard-burst">
-          <polygon points="215,120 185,22 252,65 268,18 292,110" fill="url(#comicStripes)" opacity="0.92" />
-          <polygon points="315,108 332,20 388,52 365,126" fill="url(#comicStripes)" opacity="0.88" />
+          <polygon
+            points="215,120 185,22 252,65 268,18 292,110"
+            fill="url(#comicStripes)"
+            opacity="0.92"
+          />
+          <polygon
+            points="315,108 332,20 388,52 365,126"
+            fill="url(#comicStripes)"
+            opacity="0.88"
+          />
           <polygon points="158,182 72,118 135,196 58,238 148,258" fill="#ec4899" opacity="0.88" />
           <polygon points="442,175 530,115 478,205 548,240 452,262" fill="#ec4899" opacity="0.82" />
           <polygon points="140,340 52,380 128,415 88,472 182,425" fill="#ec4899" opacity="0.85" />
@@ -162,7 +173,7 @@ onUnmounted(() => {
         <polygon
           class="sv-hex-core"
           points="300,224 366,262 366,338 300,376 234,338 234,262"
-          fill="url(#svCoreGlow)"
+          fill="#e5e7eb"
         />
       </svg>
       <div class="portal-glitch-slices"></div>
@@ -211,8 +222,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.22) 0%, rgba(18, 12, 34, 0.96) 52%, #05040a 100%);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(236, 72, 153, 0.22) 0%,
+    rgba(18, 12, 34, 0.96) 52%,
+    #05040a 100%
+  );
 }
 
 .comic-halftone {
@@ -226,11 +241,7 @@ onUnmounted(() => {
 .glitch-scanlines {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.03) 0 2px,
-    transparent 2px 5px
-  );
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 5px);
   pointer-events: none;
   z-index: 6;
 }
@@ -249,11 +260,7 @@ onUnmounted(() => {
 .portal-ambient-spill {
   position: absolute;
   inset: -18%;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.22) 0%, transparent 40%),
-    radial-gradient(circle at 32% 45%, rgba(236, 72, 153, 0.28), transparent 55%),
-    radial-gradient(circle at 68% 55%, rgba(132, 204, 22, 0.25), transparent 55%),
-    radial-gradient(circle at 50% 78%, rgba(34, 211, 238, 0.24), transparent 52%);
+  background: none;
   pointer-events: none;
 }
 
@@ -262,10 +269,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter:
-    drop-shadow(7px 0 0 rgba(34, 211, 238, 0.72))
-    drop-shadow(-7px 0 0 rgba(236, 72, 153, 0.72))
-    drop-shadow(0 0 28px rgba(254, 240, 138, 0.35));
+  filter: none;
   animation: portal-glitch-jitter 0.28s steps(2, end) infinite;
 }
 
@@ -413,7 +417,7 @@ onUnmounted(() => {
   max-width: 72vw;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(5px 0 0 rgba(34, 211, 238, 0.72)) drop-shadow(-5px 0 0 rgba(236, 72, 153, 0.72));
+  filter: none;
 }
 
 .hero-sprite-emerge.emerge-right {
@@ -475,7 +479,9 @@ onUnmounted(() => {
   align-items: center;
   gap: 1.15rem;
   color: #ffffff;
-  transition: filter 0.35s ease, transform 0.35s ease;
+  transition:
+    filter 0.35s ease,
+    transform 0.35s ease;
 }
 
 .emerging-bio-card.bio-bio-blur {
@@ -485,13 +491,13 @@ onUnmounted(() => {
 
 .emerging-bio-card.bio-bio-glitch {
   filter: blur(5px);
-  box-shadow: 7px 0 0 #22d3ee, -7px 0 0 #f43f5e;
+  box-shadow: none;
   animation: sv-card-glitch 0.14s steps(2, end) infinite;
 }
 
 .emerging-bio-card.bio-bio-clear {
   filter: blur(0);
-  box-shadow: 4px 0 0 #22d3ee, -4px 0 0 #f43f5e;
+  box-shadow: none;
 }
 
 @keyframes bio-emerge {

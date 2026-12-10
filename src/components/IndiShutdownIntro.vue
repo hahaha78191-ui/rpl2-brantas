@@ -97,7 +97,10 @@ function createRng(seed: number): () => number {
   }
 }
 
-function sampleHermite(points: HermiteWaypoint[], t: number): { x: number; y: number; z: number; w: number } {
+function sampleHermite(
+  points: HermiteWaypoint[],
+  t: number,
+): { x: number; y: number; z: number; w: number } {
   const n = points.length
   const first = points[0]
   const last = points[n - 1]
@@ -266,13 +269,13 @@ function getCameraState(t: number, layout: LayoutMetrics) {
   const { rx, ry, sunGap, fern, streamDrop, reed, dandelion, mill } = layout
   const frames: HermiteWaypoint[] = [
     { t: 0.0, x: fern.x + 14, y: fern.y - 16, z: 1.98, w: -0.024 },
-    { t: 1.25, x: streamDrop.x + 24, y: streamDrop.y - 14, z: 1.80, w: 0.0 },
+    { t: 1.25, x: streamDrop.x + 24, y: streamDrop.y - 14, z: 1.8, w: 0.0 },
     { t: 1.95, x: reed.x + 16, y: reed.y - 38, z: 1.88, w: 0.028 },
     { t: 2.68, x: dandelion.x + 14, y: dandelion.y - 38, z: 1.76, w: 0.016 },
     { t: 3.66, x: mill.x - 14, y: mill.y - 16, z: 1.66, w: -0.026 },
     { t: 4.65, x: 56 * rx, y: -12 * ry, z: 1.15, w: -0.008 },
     { t: 5.45, x: 0, y: 10 * ry, z: 0.96, w: 0.0 },
-    { t: 6.10, x: sunGap.x, y: sunGap.y + 12, z: 1.07, w: 0.0 },
+    { t: 6.1, x: sunGap.x, y: sunGap.y + 12, z: 1.07, w: 0.0 },
     { t: 7.0, x: sunGap.x, y: sunGap.y + 4, z: 1.14, w: 0.0 },
   ]
   const sampled = sampleHermite(frames, t)
@@ -282,7 +285,7 @@ function getCameraState(t: number, layout: LayoutMetrics) {
 function getBreezeWaypoints(layout: LayoutMetrics): HermiteWaypoint[] {
   const { rx, ry, sunGap, fern, streamDrop, reed, dandelion, mill } = layout
   return [
-    { t: -0.30, x: fern.x - 165 * rx, y: fern.y - 105 * ry, z: 0 },
+    { t: -0.3, x: fern.x - 165 * rx, y: fern.y - 105 * ry, z: 0 },
     { t: 0.0, x: fern.x - 90 * rx, y: fern.y - 68 * ry, z: 0 },
     // Brushes Fern frond at t=0.75s -> shakes loose 3 dewdrops
     { t: 0.75, x: fern.x + 38, y: fern.y - 30, z: 0 },
@@ -309,21 +312,14 @@ function getBreezeWaypoints(layout: LayoutMetrics): HermiteWaypoint[] {
 // Drawing Helpers (100% Cross-Browser Canvas 2D)
 // ---------------------------------------------------------------------------
 function drawRadialGlow(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rInner: number,
-  rOuter: number,
-  stops: Array<[number, string]>,
+  _ctx: CanvasRenderingContext2D,
+  _x: number,
+  _y: number,
+  _rInner: number,
+  _rOuter: number,
+  _stops: Array<[number, string]>,
 ) {
-  const grad = ctx.createRadialGradient(x, y, rInner, x, y, rOuter)
-  for (const [offset, col] of stops) {
-    grad.addColorStop(offset, col)
-  }
-  ctx.fillStyle = grad
-  ctx.beginPath()
-  ctx.arc(x, y, rOuter, 0, Math.PI * 2)
-  ctx.fill()
+  return
 }
 
 function drawTaperedRibbon(
@@ -370,7 +366,13 @@ function drawTaperedRibbon(
   ctx.fill()
 }
 
-function drawPineTree(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string) {
+function drawPineTree(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  h: number,
+  color: string,
+) {
   ctx.fillStyle = color
   const tiers = [
     { top: -h, bot: -h * 0.48, w: h * 0.24 },
@@ -429,7 +431,7 @@ function drawSkyAndSun(
   const driftY = -cam.y * layout.worldScale * 0.14
   const clouds = [
     { x: -240, y: -210, w: 230, h: 24, a: 0.22 },
-    { x: 180, y: -245, w: 260, h: 26, a: 0.20 },
+    { x: 180, y: -245, w: 260, h: 26, a: 0.2 },
     { x: -70, y: -155, w: 190, h: 18, a: 0.16 },
   ]
   for (let i = 0; i < clouds.length; i++) {
@@ -439,7 +441,15 @@ function drawSkyAndSun(
     const cy = driftY + c.y * layout.worldScale
     ctx.fillStyle = `rgba(255, 255, 255, ${c.a + dawnBreak * 0.15})`
     ctx.beginPath()
-    ctx.ellipse(cx, cy, c.w * layout.worldScale * 0.5, c.h * layout.worldScale * 0.5, 0, 0, Math.PI * 2)
+    ctx.ellipse(
+      cx,
+      cy,
+      c.w * layout.worldScale * 0.5,
+      c.h * layout.worldScale * 0.5,
+      0,
+      0,
+      Math.PI * 2,
+    )
     ctx.fill()
   }
   ctx.restore()
@@ -695,7 +705,7 @@ function drawStream(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t: num
   }
 
   // Concentric elliptical ripples triggered by the 3 falling dewdrops (t = 1.18s, 1.30s, 1.42s)
-  const dropHits = [1.18, 1.30, 1.42]
+  const dropHits = [1.18, 1.3, 1.42]
   for (let i = 0; i < dropHits.length; i++) {
     const hitTime = dropHits[i]
     if (hitTime === undefined) continue
@@ -780,7 +790,7 @@ function drawFernAndDew(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t:
   // 3 crystal-clear dewdrops hanging & falling vertically into the stream
   const drops = [
     { release: 0.82, hit: 1.18, offX: 0, r: 3.4 },
-    { release: 0.92, hit: 1.30, offX: 7, r: 2.8 },
+    { release: 0.92, hit: 1.3, offX: 7, r: 2.8 },
     { release: 1.02, hit: 1.42, offX: 14, r: 2.4 },
   ]
   for (const d of drops) {
@@ -820,7 +830,7 @@ function drawReedAndDragonfly(ctx: CanvasRenderingContext2D, layout: LayoutMetri
   const { reed } = layout
 
   // Reeds sway gently + kick back when breeze wakes dragonfly at t=1.80s
-  const wakeWave = springWave(t - 1.80, 9.5, 3.2) * 8
+  const wakeWave = springWave(t - 1.8, 9.5, 3.2) * 8
 
   const stalks = [
     { dx: -14, h: 42, lean: -6 },
@@ -864,7 +874,7 @@ function drawReedAndDragonfly(ctx: CanvasRenderingContext2D, layout: LayoutMetri
     // Swoops gracefully across mid-sky
     { t: 3.45, x: layout.dandelion.x + 125 * layout.rx, y: -62 * layout.ry, z: 0, w: -0.25 },
     { t: 4.85, x: 45 * layout.rx, y: -96 * layout.ry, z: 0, w: -0.12 },
-    { t: 6.20, x: -35 * layout.rx, y: -125 * layout.ry, z: 0, w: -0.2 },
+    { t: 6.2, x: -35 * layout.rx, y: -125 * layout.ry, z: 0, w: -0.2 },
   ]
   const df = sampleHermite(flyFrames, t)
   const isFlying = t > 1.75
@@ -961,7 +971,8 @@ function drawDandelionAndSeeds(ctx: CanvasRenderingContext2D, layout: LayoutMetr
       const p = flightT / 3.4
       const drift = easeOutCubic(Math.min(p, 1))
       sx += s.vx * flightT * 0.55 + Math.sin(flightT * s.flutterFreq + s.flutterPhase) * 9 * drift
-      sy += s.vy * flightT * 0.45 + Math.cos(flightT * s.flutterFreq * 0.8 + s.flutterPhase) * 6 * drift
+      sy +=
+        s.vy * flightT * 0.45 + Math.cos(flightT * s.flutterFreq * 0.8 + s.flutterPhase) * 6 * drift
       rot += Math.sin(flightT * 2.5 + s.flutterPhase) * 0.45 + flightT * s.spinSpeed
       alpha = 0.92 * (1 - smoothstep(5.6, 6.4, t))
     }
@@ -1117,7 +1128,7 @@ function drawSwallows(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t: n
       { t: 0.65, x: mill.x - 42 * rx + b.offX, y: mill.y - 68 * ry + b.offY, z: 0 },
       { t: 1.55, x: 45 * rx + b.offX * 1.4, y: sunGap.y - 16 + b.offY, z: 0 },
       { t: 2.55, x: sunGap.x - 18 * rx + b.offX * 1.8, y: sunGap.y - 34 + b.offY, z: 0 },
-      { t: 3.50, x: sunGap.x - 120 * rx + b.offX * 2.0, y: sunGap.y - 72 + b.offY, z: 0 },
+      { t: 3.5, x: sunGap.x - 120 * rx + b.offX * 2.0, y: sunGap.y - 72 + b.offY, z: 0 },
     ]
     const pos = sampleHermite(flightPts, Math.max(0, bt))
     const flap = bt > 0 ? Math.sin(bt * 13.5 + b.phase) : 0.2
@@ -1151,7 +1162,7 @@ function drawSwallows(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t: n
 // Breeze Ribbon & Ambient Motes & Mist Curtains
 // ---------------------------------------------------------------------------
 function drawBreezeRibbon(ctx: CanvasRenderingContext2D, waypoints: HermiteWaypoint[], t: number) {
-  if (t > 6.30) return
+  if (t > 6.3) return
   const headFade = 1 - smoothstep(5.92, 6.28, t)
   if (headFade <= 0.01) return
 
@@ -1201,15 +1212,11 @@ function drawBreezeRibbon(ctx: CanvasRenderingContext2D, waypoints: HermiteWaypo
   ctx.restore()
 }
 
-function drawMistAndMotes(
-  ctx: CanvasRenderingContext2D,
-  layout: LayoutMetrics,
-  t: number,
-) {
+function drawMistAndMotes(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t: number) {
   const { rx, ry } = layout
   // Morning valley mist parts gracefully left & right between t=4.4s and 6.0s
-  const mistPart = smoothstep(4.40, 5.95, t)
-  const mistAlpha = (1 - smoothstep(5.40, 6.25, t)) * 0.34
+  const mistPart = smoothstep(4.4, 5.95, t)
+  const mistAlpha = (1 - smoothstep(5.4, 6.25, t)) * 0.34
   if (mistAlpha > 0.01) {
     ctx.save()
     ctx.fillStyle = `rgba(232, 244, 253, ${mistAlpha})`
@@ -1325,10 +1332,14 @@ function drawFrame(rawTimeSec: number) {
   if (t > 6.05) {
     const sunScreenX =
       viewW * 0.5 +
-      ((layout.sunGap.x - cam.x) * Math.cos(cam.roll) - (layout.sunGap.y - cam.y) * Math.sin(cam.roll)) * scale
+      ((layout.sunGap.x - cam.x) * Math.cos(cam.roll) -
+        (layout.sunGap.y - cam.y) * Math.sin(cam.roll)) *
+        scale
     const sunScreenY =
       viewH * 0.5 +
-      ((layout.sunGap.x - cam.x) * Math.sin(cam.roll) + (layout.sunGap.y - cam.y) * Math.cos(cam.roll)) * scale
+      ((layout.sunGap.x - cam.x) * Math.sin(cam.roll) +
+        (layout.sunGap.y - cam.y) * Math.cos(cam.roll)) *
+        scale
 
     const maxDist = Math.hypot(
       Math.max(sunScreenX, viewW - sunScreenX),
@@ -1336,7 +1347,7 @@ function drawFrame(rawTimeSec: number) {
     )
 
     const waveP = easeOutCubic(clamp((t - 6.05) / 0.85, 0, 1))
-    const fullWhite = smoothstep(6.50, 6.94, t)
+    const fullWhite = smoothstep(6.5, 6.94, t)
 
     if (waveP > 0.005) {
       const wash = ctx.createRadialGradient(
