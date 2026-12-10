@@ -372,60 +372,6 @@ onMounted(async () => {
   }
 })
 onUnmounted(() => cleanup?.())
-
-// Tambahkan di props NrgModel.vue:
-// cinematicPhase?: 'ride-in' | 'hero' | 'settled'
-
-// Variabel state fisika motor di dalam onMounted():
-let rideProgress = 0 // 0 -> 1 saat motor melaju masuk
-const startTime = performance.now()
-
-// Di dalam loop animate():
-const elapsed = (performance.now() - startTime) / 1000
-
-if (props.showcaseMode) {
-  if (props.cinematicPhase === 'ride-in') {
-    // 1. Motor melaju kencang masuk dari jauh (z = -6 ke z = 0) dengan kurva easeOutExpo
-    rideProgress = Math.min(elapsed / 1.15, 1)
-    const ease = 1 - Math.pow(2, -10 * rideProgress)
-    modelGroup.position.z = -6.5 * (1 - ease)
-
-    // 2. Efek ngerem mendadak (brake dive): menukik ke depan di akhir pengereman lalu membal
-    const brakeWindow = Math.max(0, (rideProgress - 0.65) / 0.35)
-    const brakeDive = Math.sin(brakeWindow * Math.PI) * 0.14
-    modelGroup.rotation.x = brakeDive
-
-    // 3. Motor belok sedikit & miring (lean angle) seperti habis ngesot berhenti
-    modelGroup.rotation.y = 0.48 * ease
-    modelGroup.rotation.z = -0.11 * ease // Miring gagah ke samping
-
-    // 4. Kamera rendah sejajar ban depan mengikuti motor (tracking low-angle)
-    camera.position.set(1.55, 0.42, 2.35 - 0.35 * ease)
-    controls.target.set(0, 0.45, modelGroup.position.z * 0.3)
-  } else {
-    // Fase 'hero' & 'settled': Motor diam miring gagah + getaran mesin nyala (idle vibration)
-    modelGroup.position.z += (0 - modelGroup.position.z) * 0.12
-    modelGroup.rotation.x += (0 - modelGroup.rotation.x) * 0.12
-    modelGroup.rotation.z += (-0.11 - modelGroup.rotation.z) * 0.1
-    modelGroup.position.y = Math.sin(elapsed * 48) * 0.0035 // Getaran mesin idle!
-
-    if (props.cinematicPhase === 'hero') {
-      // Kamera mengorbit sinematik dari samping-bawah ke sudut 3/4 depan
-      const heroT = Math.min((elapsed - 1.45) / 1.5, 1)
-      const smooth = heroT * heroT * (3 - 2 * heroT)
-      camera.position.set(
-        1.55 + 0.75 * smooth,
-        0.42 + 0.48 * smooth,
-        2.0 + 0.55 * smooth,
-      )
-      controls.target.set(0, 0.52, 0)
-    } else if (props.cinematicPhase === 'settled') {
-      // Selesai cutscene: User bebas putar manual (OrbitControls aktif), mesin tetap idle bergetar
-      controls.enabled = true
-    }
-  }
-  controls.update()
-}
 </script>
 
 
