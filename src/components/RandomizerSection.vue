@@ -29,6 +29,7 @@ const WibianLightningIntro = defineAsyncComponent(() => import('./WibianLightnin
 const AhmadLineFollowerIntro = defineAsyncComponent(() => import('./AhmadLineFollowerIntro.vue'))
 const ArkanaBinocularIntro = defineAsyncComponent(() => import('./ArkanaBinocularIntro.vue'))
 const IndiShutdownIntro = defineAsyncComponent(() => import('./IndiShutdownIntro.vue'))
+const RaihaanIsekaiIntro = defineAsyncComponent(() => import('./RaihaanIsekaiIntro.vue'))
 
 type RandomMode = 'student' | 'group'
 const sectionRef = ref<HTMLElement | null>(null)
@@ -131,16 +132,7 @@ const openMysteryBox = (boxIndex: number) => {
     return
   }
 
-  if (winner.absen === 32) {
-    rollTimer = window.setTimeout(() => {
-      selectedBoxIndex.value = null
-      playSpecialBacksound(winner.absen)
-      commitWinner(winner)
-    }, 450)
-    return
-  }
-
-  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Wibian (#36): Full-page intro
+  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Raihaan (#32), Wibian (#36): Full-page intro
   if (
     winner.absen === 1 ||
     winner.absen === 2 ||
@@ -155,6 +147,7 @@ const openMysteryBox = (boxIndex: number) => {
     winner.absen === 24 ||
     winner.absen === 27 ||
     winner.absen === 28 ||
+    winner.absen === 32 ||
     winner.absen === 36
   ) {
     rollTimer = window.setTimeout(() => {
@@ -471,6 +464,10 @@ onUnmounted(() => {
             <IndiShutdownIntro @complete="finishSpecialIntro" />
           </template>
 
+          <template v-else-if="openingWinner.absen === 32">
+            <RaihaanIsekaiIntro @complete="finishSpecialIntro" />
+          </template>
+
           <template v-else>
             <div v-if="grendyIntroStep === 'error'" class="grendy-error-screen">
               <span class="error-code">FATAL_EXCEPTION 0x0017</span>
@@ -764,7 +761,7 @@ onUnmounted(() => {
             type="button"
             class="winner-close-btn"
             aria-label="Tutup"
-            @click="showWinnerModal = false"
+            @click="closeWinnerModal"
           >
             ×
           </button>
@@ -839,7 +836,7 @@ onUnmounted(() => {
                 >
                   Lihat Portofolio
                 </a>
-                <button type="button" class="winner-btn-secondary" @click="showWinnerModal = false">
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
                   Tutup
                 </button>
               </div>
@@ -898,7 +895,7 @@ onUnmounted(() => {
                 >
                   Lihat Portofolio
                 </a>
-                <button type="button" class="winner-btn-secondary" @click="showWinnerModal = false">
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
                   Tutup
                 </button>
               </div>
