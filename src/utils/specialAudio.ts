@@ -236,11 +236,23 @@ export function playSpecialBacksound(absen: number): void {
       break
     }
     case 17: {
-      // Grendy: Error glitch buzz -> Windows startup chord
-      ;[0.04, 0.22, 0.44].forEach((t) => playTone(ctx, 150, t, 0.14, 'sawtooth', 0.11, 95))
-      schedule(1050, () => {
-        const winChord = [261.63, 329.63, 392.0, 523.25, 659.25]
-        winChord.forEach((f, i) => playTone(ctx, f, i * 0.14, 1.0, 'triangle', 0.11))
+      // Grendy: CRT power-on hum -> static crackle -> tune-in lock -> Windows 3.1 chime
+      playTone(ctx, 180, 0.04, 0.06, 'square', 0.08, 70)
+      playTone(ctx, 60, 0.1, 0.35, 'sine', 0.07, 62)
+      schedule(450, () => {
+        playTone(ctx, 1240, 0, 0.12, 'sine', 0.09, 280)
+        playNoiseBurst(ctx, 0.12, 0.68, 1750, 'bandpass', 0.12)
+      })
+      schedule(1250, () => {
+        playTone(ctx, 196, 0, 0.75, 'sine', 0.08, 220)
+        playNoiseBurst(ctx, 0, 0.35, 1100, 'lowpass', 0.07)
+      })
+      schedule(2550, () => {
+        const win31Chord = [261.63, 329.63, 392.0, 523.25, 659.25]
+        win31Chord.forEach((f, i) => playTone(ctx, f, i * 0.09, 0.75, 'triangle', 0.11))
+      })
+      schedule(3200, () => {
+        playTone(ctx, 220, 0, 0.38, 'sine', 0.09, 660)
       })
       break
     }

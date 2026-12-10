@@ -222,7 +222,7 @@ const studentThemes: Record<number, MemberTheme> = {
   12: makeDarkTheme('#050b17', '#4f9dff', '#09111f', 'grid', ['Midnight UI', 'Web Dev'], 'desi.porto // 12'), // Desi
   14: makeDarkTheme('#0a0a0f', '#6366f1', '#13131f', 'grid', ['Web Dev', 'Indigo Grid'], 'fadhil.dev // 14'), // Fadhil
   15: makeLightTheme('#F6F8F3', '#223F2D', '#2D6A4F', '#ffffff', '#EBF4E8', 'editorial', ['Botanical Paper', 'Web Dev'], 'nikko • moss & paper'), // Nikko
-  17: makeLightTheme('#ded6c5', '#1a1815', '#000080', '#ffffff', '#ece6da', 'retro', ['Retro OS', 'Desktop Mode'], 'C:\\GRENDY.EXE'), // Grendy
+  17: makeLightTheme('#ded6c5', '#1a1815', '#000080', '#ffffff', '#ece6da', 'retro', ['Windows 3.1', 'CRT VGA'], 'PORTRAIT.TXT · 640x480'), // Grendy
   18: makeDarkTheme('#000000', '#8b5cf6', '#0e0e16', 'cosmic', ['Full-Stack Web', 'UI/UX Design', '3D Modeling'], 'habib#0001'), // Habib
   19: makeDarkTheme('#0f080d', '#ff2d8d', '#1d1019', 'grid', ['Plum Neon', 'Web Dev'], 'hanna.neon // 19'), // Hanna
   20: makeDarkTheme('#0a0a0f', '#0ea5e9', '#13131f', 'grid', ['Web Dev', 'Cyan Grid'], 'indi.dev // 20'), // Indi

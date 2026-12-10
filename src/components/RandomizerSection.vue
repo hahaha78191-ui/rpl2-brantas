@@ -30,6 +30,7 @@ const WibianLightningIntro = defineAsyncComponent(() => import('./WibianLightnin
 const AhmadLineFollowerIntro = defineAsyncComponent(() => import('./AhmadLineFollowerIntro.vue'))
 const ArkanaBinocularIntro = defineAsyncComponent(() => import('./ArkanaBinocularIntro.vue'))
 const IndiShutdownIntro = defineAsyncComponent(() => import('./IndiShutdownIntro.vue'))
+const GrendyRetroOsIntro = defineAsyncComponent(() => import('./GrendyRetroOsIntro.vue'))
 
 type RandomMode = 'student' | 'group'
 type GroupSplitMethod = 'by-groups' | 'by-size'
@@ -41,7 +42,6 @@ const mode = ref<RandomMode>('student')
 const noRepeat = ref(true)
 const isRolling = ref(false)
 const isSpecialIntro = ref(false)
-const grendyIntroStep = ref<'error' | 'windows'>('error')
 const selectedBoxIndex = ref<number | null>(null)
 const currentPick = ref<Student | null>(null)
 const pendingWinner = ref<Student | null>(null)
@@ -50,7 +50,6 @@ const pickedHistory = ref<Student[]>([])
 const showWinnerBurst = ref(false)
 const showWinnerModal = ref(false)
 let rollTimer: number | null = null
-let suspenseTimer: number | null = null
 
 const getWinnerThemeVars = (t?: MemberTheme) => ({
   '--w-bg': t?.bg ?? '#0b101b',
@@ -78,10 +77,6 @@ const clearSpinTimers = () => {
   if (rollTimer !== null) {
     clearTimeout(rollTimer)
     rollTimer = null
-  }
-  if (suspenseTimer !== null) {
-    clearTimeout(suspenseTimer)
-    suspenseTimer = null
   }
 }
 
@@ -114,26 +109,7 @@ const openMysteryBox = (boxIndex: number) => {
   pendingWinner.value = null
   openingWinner.value = winner
 
-  // Khusus Grendy (Absen 17): Error Glitch -> Buka Windows -> Kartu Selamat
-  if (winner.absen === 17) {
-    rollTimer = window.setTimeout(() => {
-      selectedBoxIndex.value = null
-      isSpecialIntro.value = true
-      grendyIntroStep.value = 'error'
-      playSpecialBacksound(winner.absen)
-
-      rollTimer = window.setTimeout(() => {
-        grendyIntroStep.value = 'windows'
-      }, 1050)
-
-      suspenseTimer = window.setTimeout(() => {
-        finishSpecialIntro()
-      }, 2350)
-    }, 450)
-    return
-  }
-
-  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Raihaan (#32), Wibian (#36): Full-page intro
+  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Grendy (#17), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Raihaan (#32), Wibian (#36): Full-page intro
   if (
     winner.absen === 1 ||
     winner.absen === 2 ||
@@ -143,6 +119,7 @@ const openMysteryBox = (boxIndex: number) => {
     winner.absen === 11 ||
     winner.absen === 14 ||
     winner.absen === 15 ||
+    winner.absen === 17 ||
     winner.absen === 18 ||
     winner.absen === 20 ||
     winner.absen === 24 ||
@@ -178,11 +155,27 @@ const pickRandomStudent = () => {
   isRolling.value = true
   isSpecialIntro.value = false
   selectedBoxIndex.value = null
-  grendyIntroStep.value = 'error'
   pendingWinner.value = winner
   openingWinner.value = null
   showWinnerBurst.value = false
   showWinnerModal.value = true
+}
+
+// Temporary helper to preview Grendy (#17) intro + card without randomizing
+const previewGrendyIntro = () => {
+  const grendy = students.find((s) => s.absen === 17)
+  if (!grendy) return
+
+  clearSpinTimers()
+  stopSpecialBacksound()
+  isRolling.value = false
+  selectedBoxIndex.value = null
+  pendingWinner.value = null
+  openingWinner.value = grendy
+  showWinnerBurst.value = false
+  isSpecialIntro.value = true
+  showWinnerModal.value = true
+  playSpecialBacksound(grendy.absen)
 }
 
 const closeWinnerModal = () => {
@@ -432,6 +425,15 @@ onUnmounted(() => {
               Reset ({{ pickedHistory.length }})
             </button>
 
+            <!-- Temporary button to preview Grendy (#17) intro & card -->
+            <button
+              type="button"
+              class="btn-secondary-action"
+              @click="previewGrendyIntro"
+            >
+              Preview Grendy (Temp)
+            </button>
+
             <label class="repeat-toggle">
               <input v-model="noRepeat" type="checkbox" />
               <span>Jangan ulangi siswa terpilih</span>
@@ -660,15 +662,13 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- FASE 2A: KHUSUS GRENDY (ERROR -> WINDOWS) & HABIB (BLACKHOLE) -->
+        <!-- FASE 2A: FULL-PAGE SPECIAL INTROS -->
         <div
           v-else-if="isSpecialIntro && openingWinner"
           class="winner-modal-card special-welcome-card"
           :class="[
             `winner-decor-${winnerDecor}`,
             {
-              'grendy-error-mode': openingWinner.absen === 17 && grendyIntroStep === 'error',
-              'grendy-windows-mode': openingWinner.absen === 17 && grendyIntroStep === 'windows',
               'habib-blackhole-mode': openingWinner.absen === 18,
             },
           ]"
@@ -734,36 +734,8 @@ onUnmounted(() => {
             <IndiShutdownIntro @complete="finishSpecialIntro" />
           </template>
 
-          <template v-else>
-            <div v-if="grendyIntroStep === 'error'" class="grendy-error-screen">
-              <span class="error-code">FATAL_EXCEPTION 0x0017</span>
-              <h3 class="error-glitch-title">SYSTEM ERROR DETECTED</h3>
-              <p class="error-log">
-                &gt; Mystery Box corrupted...<br />
-                &gt; Warning: Retro OS override triggered!<br />
-                &gt; Rebooting into Windows environment...
-              </p>
-            </div>
-
-            <div v-else class="grendy-windows-boot">
-              <div class="win95-window">
-                <div class="win95-titlebar">
-                  <span>C:\XI_RPL_2\MYSTERY.EXE</span>
-                  <span class="win95-btns">_ □ ×</span>
-                </div>
-                <div class="win95-body">
-                  <p class="win95-status">Opening Mystery Box...</p>
-                  <p class="win95-sub">Menyiapkan kartu pemenang...</p>
-                  <div class="win95-progress">
-                    <span class="win95-progress-fill"></span>
-                  </div>
-                </div>
-              </div>
-              <div class="win95-taskbar" aria-hidden="true">
-                <span class="win95-start">Start</span>
-                <span class="win95-task-item">MYSTERY.EXE</span>
-              </div>
-            </div>
+          <template v-else-if="openingWinner.absen === 17">
+            <GrendyRetroOsIntro @complete="finishSpecialIntro" />
           </template>
         </div>
 
@@ -780,6 +752,7 @@ onUnmounted(() => {
               'has-raihaan-card': currentPick.absen === 32,
               'has-ahmad-racing': currentPick.absen === 2,
               'has-anandita-moon': currentPick.absen === 5,
+              'has-grendy-win31': currentPick.absen === 17,
             },
           ]"
           :style="winnerThemeVars"
@@ -921,10 +894,10 @@ onUnmounted(() => {
               <span class="w-corner w-corner-tl"></span>
               <span class="w-corner w-corner-br"></span>
             </template>
-            <template v-else-if="winnerDecor === 'retro'">
+            <template v-else-if="winnerDecor === 'retro' && currentPick.absen !== 17">
               <div class="w-retro-bar">
-                <span>C:\XI_RPL_2\{{ currentPick.nickname.toUpperCase() }}.EXE</span>
-                <span>_ □ ×</span>
+                <span>PORTRAIT.TXT - [{{ currentPick.nickname.toUpperCase() }}]</span>
+                <span>▼ ▲</span>
               </div>
             </template>
             <template v-else-if="winnerDecor === 'terminal'">
@@ -944,7 +917,34 @@ onUnmounted(() => {
             <span v-for="n in 12" :key="n" class="confetti-dot" :class="`c-${n}`"></span>
           </div>
 
+          <!-- Chrome Windows 3.1 Khusus Grendy (#17): Titlebar + Menu Bar -->
+          <div v-if="currentPick.absen === 17" class="grendy-win31-chrome">
+            <div class="grendy-win31-titlebar">
+              <span class="gw31-ctrl-box" aria-hidden="true"></span>
+              <span class="gw31-title">PORTRAIT.TXT - [GRENDY]</span>
+              <div class="gw31-sys-btns">
+                <span class="gw31-sys-btn" aria-hidden="true">▼</span>
+                <span class="gw31-sys-btn" aria-hidden="true">▲</span>
+                <button
+                  type="button"
+                  class="gw31-sys-btn gw31-close-btn"
+                  aria-label="Tutup"
+                  @click="showWinnerModal = false"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            <div class="grendy-win31-menubar" aria-hidden="true">
+              <span><u>F</u>ile</span>
+              <span><u>E</u>dit</span>
+              <span><u>V</u>iew</span>
+              <span><u>H</u>elp</span>
+            </div>
+          </div>
+
           <button
+            v-else
             type="button"
             class="winner-close-btn"
             aria-label="Tutup"
@@ -1041,6 +1041,9 @@ onUnmounted(() => {
                 decoding="async"
                 class="winner-portrait-img"
               />
+              <span v-if="currentPick.absen === 17" class="gw31-crt-hud" aria-hidden="true">
+                VGA 640×480
+              </span>
             </div>
 
             <div class="winner-details">
@@ -2759,179 +2762,6 @@ onUnmounted(() => {
   background: #030306 !important;
 }
 
-.grendy-error-mode {
-  background: #0c0407 !important;
-  border-color: #ef4444 !important;
-  animation: grendy-shake 0.16s infinite;
-}
-
-@keyframes grendy-shake {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-3px, 2px);
-  }
-  50% {
-    transform: translate(3px, -2px);
-  }
-  75% {
-    transform: translate(-2px, -1px);
-  }
-}
-
-.grendy-error-screen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  font-family: var(--font-mono);
-}
-
-.error-code {
-  padding: 0.25rem 0.75rem;
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid #ef4444;
-  color: #fca5a5;
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-
-.error-glitch-title {
-  margin: 0;
-  font-size: clamp(1.35rem, 3vw, 2rem);
-  color: #f87171;
-  text-shadow: 2px 0 #38bdf8, -2px 0 #ef4444;
-}
-
-.error-log {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.65;
-  color: #fecaca;
-  text-align: left;
-}
-
-.grendy-windows-mode {
-  background: #008080 !important;
-  border-color: #ffffff !important;
-  animation: modal-pop-default 0.25s ease-out;
-}
-
-.grendy-windows-boot {
-  width: min(480px, 90vw);
-}
-
-.win95-taskbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 36px;
-  padding: 0 0.6rem;
-  background: #c0c0c0;
-  border-top: 2px solid #ffffff;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.win95-start {
-  padding: 0.18rem 0.65rem;
-  background: #c0c0c0;
-  border-top: 2px solid #ffffff;
-  border-left: 2px solid #ffffff;
-  border-right: 2px solid #404040;
-  border-bottom: 2px solid #404040;
-  color: #000000;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 800;
-}
-
-.win95-task-item {
-  padding: 0.18rem 0.65rem;
-  background: #dcdcdc;
-  border-top: 2px solid #404040;
-  border-left: 2px solid #404040;
-  border-right: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
-  color: #111111;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.win95-window {
-  background: #c0c0c0;
-  color: #111111;
-  border-top: 2px solid #ffffff;
-  border-left: 2px solid #ffffff;
-  border-right: 2px solid #404040;
-  border-bottom: 2px solid #404040;
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
-  text-align: left;
-}
-
-.win95-titlebar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.38rem 0.65rem;
-  background: #000080;
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-}
-
-.win95-body {
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.win95-status {
-  margin: 0;
-  font-weight: 700;
-  font-size: 1rem;
-  color: #000080;
-}
-
-.win95-sub {
-  margin: 0;
-  font-size: 0.84rem;
-  color: #222222;
-}
-
-.win95-progress {
-  width: 100%;
-  height: 16px;
-  margin-top: 0.4rem;
-  background: #ffffff;
-  border-top: 2px solid #808080;
-  border-left: 2px solid #808080;
-  border-right: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
-  overflow: hidden;
-}
-
-.win95-progress-fill {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: #000080;
-  animation: win95-load 1.35s steps(12, end) forwards;
-}
-
-@keyframes win95-load {
-  to {
-    width: 100%;
-  }
-}
-
 .mystery-box-stage {
   position: relative;
   display: flex;
@@ -3217,5 +3047,272 @@ onUnmounted(() => {
     opacity: 0.85;
     transform: scale(1.15);
   }
+}
+
+/* Desain Kartu Khusus Grendy (#17): Windows 3.1 CRT Window */
+.winner-modal-card.has-grendy-win31 {
+  width: min(840px, 100%);
+  padding: 0;
+  border-radius: 0;
+  border: 2px solid #000000;
+  background: #c0c0c0;
+  color: #e2f1ff;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    12px 12px 0 rgba(0, 0, 0, 0.55),
+    0 28px 80px rgba(0, 0, 0, 0.72);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .winner-modal-card.has-grendy-win31 {
+    animation: modal-pop-default 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.winner-modal-card.has-grendy-win31::before {
+  display: none;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-portrait-box {
+  animation: none;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-confetti {
+  z-index: 5;
+}
+
+.winner-modal-card.has-grendy-win31 .confetti-dot {
+  border-radius: 0;
+  background: #e2f1ff;
+  box-shadow: 0 0 8px rgba(147, 197, 253, 0.85);
+}
+
+.grendy-win31-chrome {
+  position: relative;
+  z-index: 3;
+  margin: 5px 5px 0;
+  border: 1px solid #000000;
+  border-bottom: 0;
+}
+
+.grendy-win31-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  background: #000080;
+  color: #ffffff;
+  border-bottom: 1px solid #000000;
+  font-family: 'MS Sans Serif', var(--font-mono), sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.gw31-ctrl-box {
+  width: 30px;
+  height: 100%;
+  flex-shrink: 0;
+  background: #c0c0c0;
+  border-right: 1px solid #000000;
+  position: relative;
+}
+
+.gw31-ctrl-box::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  background: #ffffff;
+  border: 1px solid #000000;
+}
+
+.gw31-title {
+  padding: 0 0.75rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gw31-sys-btns {
+  display: flex;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.gw31-sys-btn {
+  width: 30px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #000000;
+  background: #c0c0c0;
+  color: #000000;
+  box-shadow:
+    inset 1.5px 1.5px 0 #ffffff,
+    inset -1.5px -1.5px 0 #808080;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gw31-close-btn {
+  cursor: pointer;
+  font-size: 1.05rem;
+}
+
+.gw31-close-btn:active {
+  box-shadow:
+    inset 1.5px 1.5px 0 #808080,
+    inset -1.5px -1.5px 0 #ffffff;
+}
+
+.gw31-close-btn:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
+}
+
+.grendy-win31-menubar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0.65rem;
+  background: #c0c0c0;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+  font-family: 'MS Sans Serif', var(--font-mono), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-modal-content {
+  margin: 0 5px 5px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 2px solid #000000;
+  background:
+    repeating-linear-gradient(0deg, rgba(226, 241, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 22% 45%, rgba(56, 189, 248, 0.12), transparent 56%),
+    #05080d;
+  box-shadow:
+    inset 2px 2px 0 #808080,
+    inset -2px -2px 0 #ffffff;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-portrait-box {
+  position: relative;
+  border-radius: 0;
+  border: 2px solid #000000;
+  background: #0b111b;
+  box-shadow:
+    inset 2px 2px 0 #808080,
+    inset -2px -2px 0 #ffffff,
+    0 0 24px rgba(147, 197, 253, 0.16);
+}
+
+.gw31-crt-hud {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  background: rgba(5, 8, 13, 0.85);
+  border: 1px solid rgba(226, 241, 255, 0.45);
+  color: #e2f1ff;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-congrats-pill {
+  border-radius: 0;
+  background: #000080;
+  color: #ffffff;
+  border: 1px solid #c0c0c0;
+  box-shadow:
+    inset 1px 1px 0 #3b82f6,
+    inset -1px -1px 0 #000040;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-special-pill {
+  border-radius: 0;
+  background: #0b1220;
+  border: 1px solid rgba(147, 197, 253, 0.65);
+  color: #93c5fd;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-absen-tag {
+  color: #93c5fd;
+  text-shadow: 0 0 8px rgba(147, 197, 253, 0.35);
+}
+
+.winner-modal-card.has-grendy-win31 .winner-fullname {
+  color: #e2f1ff;
+  font-family: var(--font-mono);
+  text-shadow: 0 0 12px rgba(226, 241, 255, 0.28);
+}
+
+.winner-modal-card.has-grendy-win31 .winner-role-line {
+  color: #cbd5e1;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-signature {
+  color: #bfdbfe;
+  font-family: var(--font-mono);
+  font-style: normal;
+  opacity: 0.92;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-tag-chip {
+  border-radius: 0;
+  background: #0b1628;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  color: #e2f1ff;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-btn-primary,
+.winner-modal-card.has-grendy-win31 .winner-btn-secondary {
+  border-radius: 0;
+  border: 1px solid #000000;
+  background: #c0c0c0;
+  color: #000000;
+  font-family: 'MS Sans Serif', var(--font-mono), sans-serif;
+  font-weight: 700;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #808080;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-btn-primary {
+  outline: 1px solid #000000;
+  box-shadow:
+    inset 0 0 0 1px #000000,
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #808080;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-btn-primary:hover:not(:disabled),
+.winner-modal-card.has-grendy-win31 .winner-btn-secondary:hover {
+  background: #d4d4d4;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-btn-primary:active:not(:disabled),
+.winner-modal-card.has-grendy-win31 .winner-btn-secondary:active {
+  box-shadow:
+    inset 2px 2px 0 #808080,
+    inset -2px -2px 0 #ffffff;
+}
+
+.winner-modal-card.has-grendy-win31 .winner-btn-primary:focus-visible,
+.winner-modal-card.has-grendy-win31 .winner-btn-secondary:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
 }
 </style>

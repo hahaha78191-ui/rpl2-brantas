@@ -238,8 +238,12 @@ onUnmounted(() => {
 
     <div v-else-if="activeDecor === 'retro'" class="decor-layer decor-retro" aria-hidden="true">
       <div class="retro-window-bar">
-        <span>C:\XI_RPL_2\GRENDY.EXE</span>
-        <span class="retro-dots">_ □ ×</span>
+        <span class="retro-ctrl-box"></span>
+        <span class="retro-title-text">PORTRAIT.TXT - [GRENDY]</span>
+        <span class="retro-win31-btns">
+          <span class="retro-tri-btn">▼</span>
+          <span class="retro-tri-btn">▲</span>
+        </span>
       </div>
     </div>
 
@@ -803,10 +807,12 @@ onUnmounted(() => {
   border-width: 0 2px 2px 0;
 }
 
-/* Decor: Retro OS (Grendy) */
+/* Decor: Retro CRT & Windows 3.1 (Grendy) */
 .decor-retro {
-  background-image: radial-gradient(var(--m-ghost) 1.5px, transparent 1.5px);
-  background-size: 18px 18px;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(26, 24, 21, 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(var(--m-ghost) 1.5px, transparent 1.5px);
+  background-size: 100% 4px, 18px 18px;
 }
 
 .retro-window-bar {
@@ -815,15 +821,70 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
   width: min(92%, 1240px);
+  height: 28px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 0.28rem 0.75rem;
   background: #000080;
   color: #ffffff;
+  border: 2px solid #000000;
+  box-shadow:
+    inset 0 1px 0 #3b82f6,
+    4px 4px 0 rgba(26, 24, 21, 0.16);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  opacity: 0.85;
+  opacity: 0.92;
+}
+
+.retro-ctrl-box {
+  width: 24px;
+  height: 100%;
+  flex-shrink: 0;
+  background: #c0c0c0;
+  border-right: 1px solid #000000;
+  position: relative;
+}
+
+.retro-ctrl-box::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  background: #ffffff;
+  border: 1px solid #000000;
+}
+
+.retro-title-text {
+  padding: 0 0.6rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.retro-win31-btns {
+  display: flex;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.retro-tri-btn {
+  width: 24px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #c0c0c0;
+  color: #000000;
+  border-left: 1px solid #000000;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #808080;
+  font-size: 0.56rem;
+  line-height: 1;
 }
 
 /* Decor: Terminal (Barok, Wibian) */
