@@ -389,3 +389,6 @@ export const memories: MemoryItem[] = [
     story: 'Saling bantu debugging kode sampai proyek kelompok berhasil jalan sebelum deadline.',
   },
 ]
+
+// Nomor absen siswa yang punya animasi khusus (dipakai gacha & Special Card di Members)
+export const specialIntroAbsens = new Set([1, 2, 5, 7, 8, 11, 14, 15, 17, 18, 20, 24, 27, 28, 32, 36])

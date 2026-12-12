@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { gsap } from 'gsap'
-import { stopSpecialBacksound } from '@/utils/specialAudio'
+import { keepCardMusic, stopSpecialBacksound } from '@/utils/specialAudio'
 import introSong from '@/assets/spesialCard/nikko/intro_nahida.mp3'
 import nahidaSplash from '@/assets/spesialCard/nikko/nahida_splash.png'
 import aranaraBlue from '@/assets/spesialCard/nikko/aranara_blue.png'
@@ -54,7 +54,6 @@ function startIntro(rootEl: HTMLDivElement) {
   const CFG = {
     audioSrc: introSong,
     volume: 0.85,
-    keepMusicAfterIntro: false, // false = lagu fade out saat intro selesai
     fadeMusicOnSkip: true,     // klik Lewati / ESC -> lagu fade out
     particleScale: 0.85,       // ukuran semanggi & gelembung (1 = ukuran asli)
   };
@@ -273,6 +272,8 @@ function startIntro(rootEl: HTMLDivElement) {
     const handPanX = isMobile ? 12 : 26;
     const handPanY = isMobile ? 8 : 14;
 
+    // Persen, bukan piksel: posisi tetap benar walau gambar Nahida belum selesai dimuat
+    gsap.set(splashChar, { xPercent: -50 });
     gsap.set(stage, { x: spanX * 0.92, y: spanY * 0.42, scale: 1.14 });
     gsap.set(hands, { x: -handPanX, y: -handPanY, rotation: -2.4, scale: 1.02 });
     gsap.set(splashSwoosh, { strokeDasharray: 1, strokeDashoffset: 1, attr: { pathLength: 1 } });
@@ -283,7 +284,7 @@ function startIntro(rootEl: HTMLDivElement) {
         finished = true;
         unbindAudioSync();
         window.removeEventListener('keydown', onKeyDown, true);
-        if (!CFG.keepMusicAfterIntro) stopMusic(true);
+        keepCardMusic(introAudio); // lagu lanjut di kartu sampai ditutup
         finishImmediately();
       },
     });
@@ -447,7 +448,7 @@ function startIntro(rootEl: HTMLDivElement) {
     finished = true;
     unbindAudioSync();
     window.removeEventListener('keydown', onKeyDown, true);
-    if (!CFG.keepMusicAfterIntro || CFG.fadeMusicOnSkip) stopMusic(CFG.fadeMusicOnSkip);
+    stopMusic(CFG.fadeMusicOnSkip);
     ctx.kill();
     finishImmediately();
   }
@@ -899,7 +900,7 @@ onUnmounted(() => dispose())
   z-index: 3;
   left: 38vw;
   top: 9.5vh;
-  transform: translateX(-50%);
+  /* pemusatan (xPercent: -50) diatur GSAP di script, jangan pakai transform di sini */
   will-change: transform, opacity, filter;
 }
 

@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
-import { students, type MemberTheme, type Student } from '@/data/classData'
+import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
 import { animateOnScroll, useGsapContext } from '@/composables/useGsapAnimations'
 import GroupRandomizerSection from './GroupRandomizerSection.vue'
-import { playExplosionSfx, playSpecialBacksound, stopSpecialBacksound } from '@/utils/specialAudio'
+import {
+  playExplosionSfx,
+  playSpecialBacksound,
+  stopCardMusic,
+  stopSpecialBacksound,
+} from '@/utils/specialAudio'
 import nahidaDeco from '@/assets/spesialCard/nahida_comment_deco_transparent.png'
 import nahidaCurious from '@/assets/spesialCard/nahida_curious.png'
 import nahidaFists from '@/assets/spesialCard/nahida_fists.png'
@@ -30,6 +35,11 @@ const AhmadLineFollowerIntro = defineAsyncComponent(() => import('./AhmadLineFol
 const ArkanaBinocularIntro = defineAsyncComponent(() => import('./ArkanaBinocularIntro.vue'))
 const IndiShutdownIntro = defineAsyncComponent(() => import('./IndiShutdownIntro.vue'))
 const RaihaanIsekaiIntro = defineAsyncComponent(() => import('./RaihaanIsekaiIntro.vue'))
+
+// Jika previewStudent diisi, komponen hanya menampilkan animasi + kartu siswa tersebut
+// (tombol "Special Card" di halaman Members), tanpa panel acak & mystery box.
+const props = defineProps<{ previewStudent?: Student }>()
+const emit = defineEmits<{ close: [] }>()
 
 type RandomMode = 'student' | 'group'
 const sectionRef = ref<HTMLElement | null>(null)
@@ -104,23 +114,25 @@ const finishSpecialIntro = () => {
   }
 }
 
-const openMysteryBox = (boxIndex: number) => {
-  const winner = pendingWinner.value
-  if (!winner || selectedBoxIndex.value !== null) return
-
-  selectedBoxIndex.value = boxIndex
-  isRolling.value = false
-  pendingWinner.value = null
+// Jalankan animasi khusus (kalau punya) lalu tampilkan kartu pemenang
+const startReveal = (winner: Student, delay: number) => {
   openingWinner.value = winner
 
-  // Khusus Grendy (Absen 17): Error Glitch -> Buka Windows -> Kartu Selamat
-  if (winner.absen === 17) {
-    rollTimer = window.setTimeout(() => {
-      selectedBoxIndex.value = null
-      isSpecialIntro.value = true
-      grendyIntroStep.value = 'error'
-      playSpecialBacksound(winner.absen)
+  rollTimer = window.setTimeout(() => {
+    selectedBoxIndex.value = null
 
+    // Siswa tanpa animasi: langsung muncul kartu Selamat
+    if (!specialIntroAbsens.has(winner.absen)) {
+      commitWinner(winner)
+      return
+    }
+
+    isSpecialIntro.value = true
+    grendyIntroStep.value = 'error'
+    playSpecialBacksound(winner.absen)
+
+    // Khusus Grendy (Absen 17): Error Glitch -> Buka Windows -> Kartu Selamat
+    if (winner.absen === 17) {
       rollTimer = window.setTimeout(() => {
         grendyIntroStep.value = 'windows'
       }, 1050)
@@ -128,41 +140,29 @@ const openMysteryBox = (boxIndex: number) => {
       suspenseTimer = window.setTimeout(() => {
         finishSpecialIntro()
       }, 2350)
-    }, 450)
-    return
-  }
+    }
+  }, delay)
+}
 
-  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Raihaan (#32), Wibian (#36): Full-page intro
-  if (
-    winner.absen === 1 ||
-    winner.absen === 2 ||
-    winner.absen === 5 ||
-    winner.absen === 7 ||
-    winner.absen === 8 ||
-    winner.absen === 11 ||
-    winner.absen === 14 ||
-    winner.absen === 15 ||
-    winner.absen === 18 ||
-    winner.absen === 20 ||
-    winner.absen === 24 ||
-    winner.absen === 27 ||
-    winner.absen === 28 ||
-    winner.absen === 32 ||
-    winner.absen === 36
-  ) {
-    rollTimer = window.setTimeout(() => {
-      selectedBoxIndex.value = null
-      isSpecialIntro.value = true
-      playSpecialBacksound(winner.absen)
-    }, 450)
-    return
-  }
+const openMysteryBox = (boxIndex: number) => {
+  const winner = pendingWinner.value
+  if (!winner || selectedBoxIndex.value !== null) return
 
-  // Siswa lainnya: kotak bergetar singkat lalu langsung muncul kartu Selamat
-  rollTimer = window.setTimeout(() => {
-    selectedBoxIndex.value = null
-    commitWinner(winner)
-  }, 550)
+  selectedBoxIndex.value = boxIndex
+  isRolling.value = false
+  pendingWinner.value = null
+  startReveal(winner, specialIntroAbsens.has(winner.absen) ? 450 : 550)
+}
+
+const replayPreview = () => {
+  if (!props.previewStudent) return
+  clearSpinTimers()
+  stopSpecialBacksound()
+  stopCardMusic()
+  currentPick.value = null
+  showWinnerBurst.value = false
+  showWinnerModal.value = true
+  startReveal(props.previewStudent, 0)
 }
 
 const pickRandomStudent = () => {
@@ -174,6 +174,7 @@ const pickRandomStudent = () => {
 
   clearSpinTimers()
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = true
   isSpecialIntro.value = false
   selectedBoxIndex.value = null
@@ -187,15 +188,18 @@ const pickRandomStudent = () => {
 const closeWinnerModal = () => {
   if (isSpecialIntro.value || selectedBoxIndex.value !== null) return
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = false
   pendingWinner.value = null
   openingWinner.value = null
   showWinnerModal.value = false
+  if (props.previewStudent) emit('close')
 }
 
 const resetStudentHistory = () => {
   clearSpinTimers()
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = false
   isSpecialIntro.value = false
   selectedBoxIndex.value = null
@@ -208,6 +212,11 @@ const resetStudentHistory = () => {
 }
 
 onMounted(() => {
+  if (props.previewStudent) {
+    replayPreview()
+    return
+  }
+
   initGsap(() => {
     animateOnScroll('.randomizer-header', '.randomizer-header', { y: 24, duration: 0.55 })
     animateOnScroll('.student-panel', '.student-panel', { y: 28, duration: 0.6 })
@@ -222,6 +231,8 @@ watch(showWinnerModal, (open) => {
 
 onUnmounted(() => {
   clearSpinTimers()
+  stopSpecialBacksound()
+  stopCardMusic()
   if (typeof document !== 'undefined') {
     document.body.style.overflow = ''
   }
@@ -229,7 +240,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section id="randomizer" ref="sectionRef" class="section randomizer-section">
+  <section
+    v-if="!previewStudent"
+    id="randomizer"
+    ref="sectionRef"
+    class="section randomizer-section"
+  >
     <div class="container">
       <div class="section-header randomizer-header">
         <div class="randomizer-heading-row">
@@ -344,6 +360,7 @@ onUnmounted(() => {
 
       <GroupRandomizerSection v-else />
     </div>
+  </section>
 
     <!-- Modal Besar Roulette Slow-Mo + Selamat & Spotlight Siswa sesuai Tema Portofolio -->
     <Teleport to="body">
@@ -796,7 +813,9 @@ onUnmounted(() => {
 
             <div class="raihaan-details">
               <div class="winner-pills-row">
-                <span class="winner-congrats-pill">SELAMAT! KAMU TERPILIH</span>
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
                 <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
                   SPECIAL PORTFOLIO
                 </span>
@@ -822,10 +841,10 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="winner-btn-primary"
-                  :disabled="remainingStudents.length === 0"
-                  @click="pickRandomStudent()"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
                 >
-                  Acak Lagi
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
                 </button>
                 <a
                   v-if="currentPick.portfolio"
@@ -855,7 +874,9 @@ onUnmounted(() => {
 
             <div class="winner-details">
               <div class="winner-pills-row">
-                <span class="winner-congrats-pill">SELAMAT! KAMU TERPILIH</span>
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
                 <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
                   SPECIAL PORTFOLIO
                 </span>
@@ -881,10 +902,10 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="winner-btn-primary"
-                  :disabled="remainingStudents.length === 0"
-                  @click="pickRandomStudent()"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
                 >
-                  Acak Lagi
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
                 </button>
                 <a
                   v-if="currentPick.portfolio"
@@ -904,7 +925,6 @@ onUnmounted(() => {
         </div>
       </div>
     </Teleport>
-  </section>
 </template>
 
 <style scoped>
@@ -2784,6 +2804,27 @@ onUnmounted(() => {
 .winner-modal-card.has-nikko-card {
   overflow: visible;
   padding: clamp(2rem, 4vw, 2.8rem);
+}
+
+/* Kartu ini overflow: visible, jadi kilau digeser lewat background (bukan transform)
+   supaya tidak keluar kartu dan memunculkan scrollbar horizontal */
+.winner-modal-card.has-nikko-card.has-portfolio-special::before {
+  inset: 0;
+  border-radius: inherit;
+  transform: none;
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation-name: nikko-shimmer-sweep;
+}
+
+@keyframes nikko-shimmer-sweep {
+  0% {
+    background-position: 180% 0;
+  }
+  55%,
+  100% {
+    background-position: -80% 0;
+  }
 }
 
 .nikko-ornaments-layer {

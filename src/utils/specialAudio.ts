@@ -37,6 +37,19 @@ export function playExplosionSfx(intensity = 1): void {
   // High debris crackle tail
   playNoiseBurst(ctx, 0.06, 0.45, 2200, 'bandpass', Math.min(0.14, 0.11 * intensity))
 }
+// Lagu intro yang tetap diputar selama kartu terbuka, baru berhenti saat kartu ditutup
+let cardMusic: HTMLAudioElement | null = null
+
+export function keepCardMusic(audio: HTMLAudioElement): void {
+  stopCardMusic()
+  cardMusic = audio
+}
+
+export function stopCardMusic(): void {
+  cardMusic?.pause()
+  cardMusic = null
+}
+
 export function stopSpecialBacksound(): void {
   if (activeAudioEl) {
     activeAudioEl.pause()

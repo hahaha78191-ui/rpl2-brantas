@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { students, type MemberTheme } from '@/data/classData'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
 import { useGsapContext } from '@/composables/useGsapAnimations'
 import MemberThumbStrip from './MemberThumbStrip.vue'
 import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
@@ -8,6 +8,9 @@ import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
 import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
 import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
 import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
+
+const RandomizerSection = defineAsyncComponent(() => import('./RandomizerSection.vue'))
+const specialStudent = ref<Student | null>(null)
 
 const emit = defineEmits<{
   backHome: []
@@ -117,7 +120,7 @@ const goToMember = (targetIndex: number) => {
 }
 
 const handleKeyDown = (e: KeyboardEvent) => {
-  if (!pinTrigger?.isActive) return
+  if (specialStudent.value || !pinTrigger?.isActive) return
 
   const tag = (e.target as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA') return
@@ -462,15 +465,25 @@ onUnmounted(() => {
                     {{ tag }}
                   </span>
                 </div>
-                <a
-                  v-if="currentStudent?.portfolio"
-                  :href="currentStudent.portfolio"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="portfolio-btn"
-                >
-                  Portfolio
-                </a>
+                <div class="nameplate-actions">
+                  <a
+                    v-if="currentStudent?.portfolio"
+                    :href="currentStudent.portfolio"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="portfolio-btn"
+                  >
+                    Portfolio
+                  </a>
+                  <button
+                    v-if="currentStudent && specialIntroAbsens.has(currentStudent.absen)"
+                    type="button"
+                    class="special-card-btn"
+                    @click="specialStudent = currentStudent"
+                  >
+                    ✦ Special Card
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -508,6 +521,12 @@ onUnmounted(() => {
         </article>
       </div>
     </div>
+
+    <RandomizerSection
+      v-if="specialStudent"
+      :preview-student="specialStudent"
+      @close="specialStudent = null"
+    />
   </section>
 </template>
 
@@ -1393,9 +1412,36 @@ onUnmounted(() => {
   margin-bottom: 0.25rem;
 }
 
+.nameplate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
 .center-nameplate .portfolio-btn {
   align-self: center;
-  margin-top: 0.25rem;
+}
+
+.special-card-btn {
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  border: 1.5px solid #f59e0b;
+  background: linear-gradient(120deg, #fde68a, #f59e0b);
+  color: #1c1203;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.special-card-btn:hover {
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.6);
+  transform: translateY(-2px);
 }
 
 .center-showcase .portrait-frame {
