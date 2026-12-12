@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
 import { useGsapContext } from '@/composables/useGsapAnimations'
 import MemberThumbStrip from './MemberThumbStrip.vue'
@@ -11,6 +11,18 @@ import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
 
 const RandomizerSection = defineAsyncComponent(() => import('./RandomizerSection.vue'))
 const specialStudent = ref<Student | null>(null)
+
+// Panel detail anggota (tampilan HP). Disembunyikan sementara saat Special Card terbuka.
+const detailStudent = ref<Student | null>(null)
+const isDetailOpen = computed(() => Boolean(detailStudent.value && !specialStudent.value))
+
+watch(
+  isDetailOpen,
+  (open) => {
+    document.body.style.overflow = open ? 'hidden' : ''
+  },
+  { flush: 'post' },
+)
 
 const emit = defineEmits<{
   backHome: []
@@ -197,6 +209,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
   pinTrigger = null
+  if (detailStudent.value) document.body.style.overflow = ''
 })
 </script>
 
@@ -508,19 +521,122 @@ onUnmounted(() => {
 
       <!-- Mobile Static Card Grid (Kotak-kotak + Nama Saja, Tanpa Animasi) -->
       <div class="mobile-members-grid">
-        <article
+        <button
           v-for="student in students"
           :key="student.id"
+          type="button"
           class="mobile-member-card"
           :style="getThemeVars(student.theme)"
+          aria-haspopup="dialog"
+          @click="detailStudent = student"
         >
-          <div class="mobile-photo-box">
+          <span
+            v-if="specialIntroAbsens.has(student.absen)"
+            class="mobile-special-mark"
+            aria-label="Punya Special Card"
+          >
+            ✦
+          </span>
+          <span class="mobile-photo-box">
             <img :src="student.photo" :alt="student.name" loading="lazy" class="mobile-photo" />
-          </div>
-          <h3 class="mobile-member-name">{{ student.name }}</h3>
-        </article>
+          </span>
+          <span class="mobile-member-name">{{ student.name }}</span>
+        </button>
       </div>
     </div>
+
+    <Teleport to="body">
+      <Transition name="sheet">
+        <div
+          v-if="detailStudent && !specialStudent"
+          class="member-sheet-backdrop"
+          @click.self="detailStudent = null"
+        >
+          <div
+            class="member-sheet"
+            :class="[
+              `sheet-decor-${detailStudent.theme?.decor ?? 'minimal'}`,
+              { 'sheet-habib': detailStudent.absen === 18 },
+            ]"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="detailStudent.name"
+            :style="getThemeVars(detailStudent.theme)"
+          >
+            <button
+              type="button"
+              class="sheet-close"
+              aria-label="Tutup"
+              @click="detailStudent = null"
+            >
+              ×
+            </button>
+
+            <!-- Latar ala desktop: pola tema, nomor raksasa, ring, dan nama berjalan -->
+            <div :key="detailStudent.id" class="sheet-bg" aria-hidden="true">
+              <span class="sheet-giant-num">
+                {{ String(detailStudent.displayAbsen).padStart(2, '0') }}
+              </span>
+              <span class="sheet-ring"></span>
+              <div class="sheet-marquee">
+                <div class="sheet-track">
+                  <span v-for="n in 2" :key="n">
+                    {{ detailStudent.name }} • {{ detailStudent.name }} •&nbsp;
+                  </span>
+                </div>
+                <div class="sheet-track sheet-track-outline sheet-track-reverse">
+                  <span v-for="n in 2" :key="n">
+                    {{ detailStudent.nickname }} • XI RPL 2 • {{ detailStudent.nickname }} • XI RPL
+                    2 •&nbsp;
+                  </span>
+                </div>
+                <div class="sheet-track">
+                  <span v-for="n in 2" :key="n">
+                    {{ detailStudent.role }} • {{ detailStudent.name }} •&nbsp;
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-body">
+              <img :src="detailStudent.photo" :alt="detailStudent.name" class="sheet-photo" />
+              <span class="sheet-absen">
+                ABSEN {{ String(detailStudent.displayAbsen).padStart(2, '0') }} ·
+                {{ detailStudent.nickname }}
+              </span>
+              <h3 class="sheet-name">{{ detailStudent.name }}</h3>
+              <p class="sheet-role">{{ detailStudent.role }}</p>
+
+              <div v-if="detailStudent.theme?.tags?.length" class="sheet-tags">
+                <span v-for="tag in detailStudent.theme.tags" :key="tag" class="sheet-tag">
+                  {{ tag }}
+                </span>
+              </div>
+
+              <div class="sheet-actions">
+                <button
+                  v-if="specialIntroAbsens.has(detailStudent.absen)"
+                  type="button"
+                  class="sheet-btn sheet-btn-special"
+                  @click="specialStudent = detailStudent"
+                >
+                  ✦ Special Card
+                </button>
+                <a
+                  v-if="detailStudent.portfolio"
+                  :href="detailStudent.portfolio"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="sheet-btn"
+                >
+                  Lihat Portofolio
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <RandomizerSection
       v-if="specialStudent"
@@ -1697,6 +1813,272 @@ onUnmounted(() => {
   display: none;
 }
 
+/* Panel detail anggota (dibuka dari grid HP) */
+.member-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.member-sheet {
+  position: relative;
+  isolation: isolate;
+  width: min(480px, 100%);
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--m-bg);
+  color: var(--m-text);
+  text-align: center;
+}
+
+.member-sheet.sheet-habib {
+  background: #000000;
+  color: #ffffff;
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.sheet-enter-active .member-sheet,
+.sheet-leave-active .member-sheet {
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from .member-sheet,
+.sheet-leave-to .member-sheet {
+  transform: translateY(100%);
+}
+
+/* Jangan bisa dipencet lagi selama panel sedang menutup */
+.sheet-leave-active {
+  pointer-events: none;
+}
+
+.sheet-close {
+  transition: transform 0.2s ease;
+}
+
+.sheet-close:active {
+  transform: scale(0.85) rotate(90deg);
+}
+
+.sheet-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(var(--m-ghost) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+.sheet-decor-grid .sheet-bg {
+  background-image:
+    linear-gradient(var(--m-ghost) 1px, transparent 1px),
+    linear-gradient(90deg, var(--m-ghost) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+.sheet-decor-cosmic .sheet-bg {
+  background-image:
+    radial-gradient(circle at 0% 8%, rgba(109, 40, 217, 0.55), transparent 55%),
+    radial-gradient(circle at 100% 92%, rgba(139, 92, 246, 0.5), transparent 55%);
+  background-size: 100% 100%;
+}
+
+.sheet-giant-num {
+  position: absolute;
+  top: 3.5rem;
+  right: 0.5rem;
+  font-family: 'Orbitron', var(--font-sans);
+  font-size: 8rem;
+  font-weight: 900;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--m-ghost);
+}
+
+.sheet-ring {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  width: 118%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px dashed var(--m-border);
+  opacity: 0.65;
+}
+
+.sheet-marquee {
+  position: absolute;
+  top: 36%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sheet-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-family: 'Orbitron', var(--font-sans);
+  font-size: 3.4rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--m-ghost);
+  animation: sheet-marquee 18s linear infinite;
+}
+
+.sheet-track-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--m-ghost);
+}
+
+.sheet-track-reverse {
+  animation-direction: reverse;
+}
+
+@keyframes sheet-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-track {
+    animation: none;
+  }
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 3.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Rata tengah vertikal tanpa memotong konten saat layar pendek */
+.sheet-body > :first-child {
+  margin-top: auto;
+}
+
+.sheet-body > :last-child {
+  margin-bottom: auto;
+}
+
+.sheet-close {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  color: var(--m-text);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.sheet-photo {
+  width: min(240px, 64vw);
+  height: auto;
+  max-height: 40dvh;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.25));
+}
+
+.sheet-absen {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--m-accent);
+}
+
+.sheet-name {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.sheet-role {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--m-muted);
+}
+
+.sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.sheet-tag {
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  color: var(--m-accent);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+.sheet-btn {
+  display: block;
+  padding: 0.8rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--m-accent);
+  background: var(--m-surface);
+  color: var(--m-accent);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-btn-special {
+  border-color: #f59e0b;
+  background: linear-gradient(120deg, #fde68a, #f59e0b);
+  color: #1c1203;
+}
+
 @media (max-width: 900px) {
   .members-fullscreen {
     height: auto;
@@ -1730,9 +2112,32 @@ onUnmounted(() => {
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
+    position: relative;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .mobile-member-card:active {
+    transform: scale(0.97);
+  }
+
+  .mobile-special-mark {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #1c1203;
+    font-size: 0.8rem;
   }
 
   .mobile-photo-box {
+    display: block;
     width: 100%;
     aspect-ratio: 3 / 4;
     border-radius: 8px;
