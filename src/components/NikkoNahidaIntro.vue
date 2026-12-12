@@ -45,8 +45,6 @@ function startIntro(rootEl: HTMLDivElement) {
   const splashSwoosh = $<SVGPathElement>('splashSwoosh');
   const splashElements = $('splashElements');
   const splashParticles = $('splashParticles');
-  const lbTop = $('letterboxTop');
-  const lbBottom = $('letterboxBottom');
 
   if (!wrap || !stage || !hands || !target || !box || !hud) return;
 
@@ -317,8 +315,6 @@ function startIntro(rootEl: HTMLDivElement) {
     tl.to(splashFlash, { duration: T.drop - T.flashStart - 0.03, opacity: 1, ease: 'power2.in' }, T.flashStart)
       .set(splashStage, { opacity: 1 }, T.drop - 0.02)
       .set(hud, { opacity: 0 }, T.drop)
-      .fromTo(lbTop, { yPercent: -100 }, { yPercent: 0, duration: 0.45, ease: 'power3.out' }, T.drop)
-      .fromTo(lbBottom, { yPercent: 100 }, { yPercent: 0, duration: 0.45, ease: 'power3.out' }, T.drop)
       .to(splashFlash, { duration: 0.75, opacity: 0, ease: 'power2.out' }, T.drop + 0.03)
       // Nahida muncul dari blur putih lalu menajam (seperti video)
       .fromTo(
@@ -600,9 +596,6 @@ onUnmounted(() => dispose())
       <p class="splash-quote" id="splashQuote">
         “A caged bird secluded within the confines of the Sanctuary of Surasthana who can only see the world in her dreams.”
       </p>
-
-      <div class="letterbox-bar letterbox-top" id="letterboxTop"></div>
-      <div class="letterbox-bar letterbox-bottom" id="letterboxBottom"></div>
     </div>
 
     <div class="splash-flash" id="splashFlash"></div>
@@ -622,7 +615,10 @@ onUnmounted(() => dispose())
   font-family: 'Plus Jakarta Sans', sans-serif;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  touch-action: none; /* jangan bisa digeser dengan jari */
+  overscroll-behavior: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -874,7 +870,6 @@ onUnmounted(() => dispose())
 }
 
 .nahida-splash-stage {
-  --bar: clamp(34px, 9.6vh, 120px);
   --ink: #2a5a2f;
   position: absolute;
   inset: 0;
@@ -1047,7 +1042,7 @@ onUnmounted(() => dispose())
 /* ---- Foliage: tiap rumpun dipotong jadi irisan oleh JS lalu tumbuh dari bawah ---- */
 .splash-fg-layer {
   position: absolute;
-  bottom: calc(var(--bar) - 0.7vh);
+  bottom: -0.7vh;
   height: auto;
   pointer-events: none;
   z-index: 4;
@@ -1110,32 +1105,23 @@ onUnmounted(() => dispose())
   will-change: transform;
 }
 
-.letterbox-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--bar);
-  background: #050a07;
-  z-index: 8;
-}
-
-.letterbox-top { top: 0; }
-.letterbox-bottom { bottom: 0; }
-
 /* ---- Potret / layar sempit ---- */
 @media (max-aspect-ratio: 1/1) {
-  .nahida-splash-stage { --bar: clamp(28px, 6vh, 64px); }
+  /* jauhkan fungus/aranara dari Nahida di layar sempit */
+  .critter-aranara-music { top: 30%; left: 29%; }
+  .critter-fungus-hydro { top: 29%; right: 26%; }
   .splash-char-wrap { left: 50vw; top: 9vh; }
-  .splash-char-img { height: min(66vh, 118vw); }
+  .splash-char-img { height: min(74vh, 165vw); }
   .splash-elements { left: 50vw; top: 8vh; }
   .splash-text-wrap { left: 50vw; top: 58vh; }
   .splash-title { font-size: min(12.5vw, 8.5vh); }
   .splash-pill { font-size: min(3.6vw, 2.4vh); }
   .splash-quote { left: 50vw; top: 76vh; width: 66vw; font-size: min(2.7vw, 1.6vh); }
   .splash-quote::before, .splash-quote::after { display: none; }
-  .splash-fg-left { width: 150vw; left: -34vw; }
-  .splash-fg-center { width: 130vw; left: -12vw; }
-  .splash-fg-right { width: 170vw; right: -38vw; }
+  .splash-fg-left { width: 112vh; left: -6vh; }
+  .splash-fg-center { width: 124vh; left: calc(50vw - 60vh); }
+  .splash-fg-right { width: 90vh; right: -5vh; }
+  .splash-fg-particles { width: 96vh; left: calc(50vw - 48vh); }
 }
 
 @media (max-width: 640px) {

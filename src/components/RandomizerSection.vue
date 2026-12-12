@@ -1900,7 +1900,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  overflow-y: auto;
+  overflow: hidden auto; /* ornamen kartu tidak boleh bikin geser ke samping */
   background: rgba(0, 0, 0, 0.84);
   backdrop-filter: blur(12px);
   animation: backdrop-fade 0.25s ease-out;
@@ -2945,6 +2945,7 @@ onUnmounted(() => {
 .special-welcome-card {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;
   border-radius: 0 !important;
   border: 0 !important;

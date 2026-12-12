@@ -14,15 +14,13 @@ const specialStudent = ref<Student | null>(null)
 
 // Panel detail anggota (tampilan HP). Disembunyikan sementara saat Special Card terbuka.
 const detailStudent = ref<Student | null>(null)
-const isDetailOpen = computed(() => Boolean(detailStudent.value && !specialStudent.value))
 
-watch(
-  isDetailOpen,
-  (open) => {
-    document.body.style.overflow = open ? 'hidden' : ''
-  },
-  { flush: 'post' },
-)
+watch([detailStudent, specialStudent], async () => {
+  // Tunggu dulu: kartu spesial yang ditutup ikut mengubah overflow saat dilepas
+  await nextTick()
+  const locked = Boolean(detailStudent.value || specialStudent.value)
+  document.body.style.overflow = locked ? 'hidden' : ''
+})
 
 const emit = defineEmits<{
   backHome: []
