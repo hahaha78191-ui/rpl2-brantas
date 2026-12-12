@@ -9,6 +9,8 @@ import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
 import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
 import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
 
+import habibHoverPhoto from '@/assets/spesialCard/habib/habibTwoSide.png'
+
 const RandomizerSection = defineAsyncComponent(() => import('./RandomizerSection.vue'))
 const specialStudent = ref<Student | null>(null)
 
@@ -29,6 +31,8 @@ const emit = defineEmits<{
 
 const membersRef = ref<HTMLElement | null>(null)
 const projectListRef = ref<HTMLElement | null>(null)
+const habibSceneRef = ref<SVGSVGElement | null>(null)
+const habibPlanePaused = ref(false)
 const currentIndex = ref(0)
 const { gsap, ScrollTrigger, initGsap } = useGsapContext(() => membersRef.value)
 
@@ -43,6 +47,267 @@ const scrollProjects = (dir: -1 | 1) => {
 const currentStudent = computed(() => students[currentIndex.value] ?? students[0])
 const isHabibTheme = computed(() => currentStudent.value?.absen === 18)
 const activeDecor = computed(() => currentStudent.value?.theme?.decor ?? 'minimal')
+
+watch(isHabibTheme, (active) => {
+  if (!active) habibPlanePaused.value = false
+})
+
+const toggleHabibPlane = () => {
+  const scene = habibSceneRef.value
+  if (!scene) return
+
+  if (habibPlanePaused.value) scene.unpauseAnimations()
+  else scene.pauseAnimations()
+  habibPlanePaused.value = !habibPlanePaused.value
+}
+
+// ===========================================================================
+// Two-Layer Image Liquid Blob Cursor Reveal with Soft Feathered Edges (Habib)
+// ===========================================================================
+const habibPortraitFrameRef = ref<HTMLDivElement | null>(null)
+const habibLiquidCanvasRef = ref<HTMLCanvasElement | null>(null)
+
+interface BlobNode {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  baseR: number
+}
+
+const BLOB_COUNT = 1
+const blobs: BlobNode[] = Array.from({ length: BLOB_COUNT }, (_, i) => ({
+  x: 0.5,
+  y: 0.5,
+  vx: 0,
+  vy: 0,
+  baseR: (i === 0 ? 78 : Math.max(128, 100 - i * 8)) + 15,
+}))
+
+let liquidRafId = 0
+let liquidHovering = false
+let liquidPointerX = 0.5
+let liquidPointerY = 0.5
+let liquidRevealStrength = 0
+let revealImg: HTMLImageElement | null = null
+let revealImgLoaded = false
+let offscreenCanvas: HTMLCanvasElement | null = null
+
+function loadHabibRevealImage() {
+  const student = currentStudent.value as (Student & { hoverPhoto?: string }) | undefined
+  const src = habibHoverPhoto || student?.hoverPhoto || student?.photo || ''
+  if (!src) {
+    revealImg = null
+    revealImgLoaded = false
+    return
+  }
+
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.onload = () => {
+    revealImg = img
+    revealImgLoaded = true
+  }
+  img.src = src
+}
+
+function onHabibPointerEnter(e: PointerEvent) {
+  if (!isHabibTheme.value) return
+  updateHabibPointerPos(e)
+  liquidHovering = true
+  for (const b of blobs) {
+    b.x = liquidPointerX
+    b.y = liquidPointerY
+    b.vx = 0
+    b.vy = 0
+  }
+  startLiquidLoop()
+}
+
+function onHabibPointerMove(e: PointerEvent) {
+  if (!isHabibTheme.value) return
+  updateHabibPointerPos(e)
+  liquidHovering = true
+  startLiquidLoop()
+}
+
+function onHabibPointerLeave() {
+  liquidHovering = false
+}
+
+function updateHabibPointerPos(e: PointerEvent) {
+  const frame = habibPortraitFrameRef.value
+  if (!frame) return
+  const rect = frame.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  liquidPointerX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  liquidPointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+}
+
+function renderLiquidFrame(now: number) {
+  const canvas = habibLiquidCanvasRef.value
+  const frame = habibPortraitFrameRef.value
+  if (!canvas || !frame || !isHabibTheme.value) {
+    liquidRafId = 0
+    return
+  }
+
+  const rect = frame.getBoundingClientRect()
+  const w = Math.max(1, Math.round(rect.width))
+  const h = Math.max(1, Math.round(rect.height))
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const targetW = Math.round(w * dpr)
+  const targetH = Math.round(h * dpr)
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
+  }
+  if (!offscreenCanvas) {
+    offscreenCanvas = document.createElement('canvas')
+  }
+  if (offscreenCanvas.width !== targetW || offscreenCanvas.height !== targetH) {
+    offscreenCanvas.width = targetW
+    offscreenCanvas.height = targetH
+  }
+
+  const ctx = canvas.getContext('2d')
+  const offCtx = offscreenCanvas.getContext('2d')
+  if (!ctx || !offCtx) {
+    liquidRafId = 0
+    return
+  }
+
+  // Smooth fade in / fade out reveal mask
+  const targetStrength = liquidHovering ? 1 : 0
+  liquidRevealStrength += (targetStrength - liquidRevealStrength) * (liquidHovering ? 0.16 : 0.09)
+
+  // Update chain of liquid metaball blobs
+  for (let i = 0; i < blobs.length; i++) {
+    const b = blobs[i]
+    if (!b) continue
+    const targetX = i === 0 ? liquidPointerX : (blobs[i - 1]?.x ?? liquidPointerX)
+    const targetY = i === 0 ? liquidPointerY : (blobs[i - 1]?.y ?? liquidPointerY)
+    const follow = i === 0 ? 0.26 : Math.max(0.11, 0.23 - i * 0.022)
+
+    const nx = b.x + (targetX - b.x) * follow
+    const ny = b.y + (targetY - b.y) * follow
+    b.vx = nx - b.x
+    b.vy = ny - b.y
+    b.x = nx
+    b.y = ny
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, targetW, targetH)
+
+  if (liquidRevealStrength > 0.01 && revealImg && revealImgLoaded && revealImg.naturalWidth > 0) {
+    offCtx.setTransform(1, 0, 0, 1, 0, 0)
+    offCtx.globalCompositeOperation = 'source-over'
+    offCtx.clearRect(0, 0, targetW, targetH)
+    offCtx.scale(dpr, dpr)
+
+    // Hitung ukuran object-fit: contain; object-position: center bottom agar presisi 100% dengan <img>
+    const imgRatio = revealImg.naturalWidth / revealImg.naturalHeight
+    const boxRatio = w / h
+    let drawW = w
+    let drawH = h
+    if (imgRatio > boxRatio) {
+      drawW = w
+      drawH = w / imgRatio
+    } else {
+      drawH = h
+      drawW = h * imgRatio
+    }
+    const drawX = (w - drawW) * 0.5
+    const drawY = h - drawH
+
+    // Jika memakai foto yang sama (belum isi foto ke-2), beri nuansa Phantom Lupin Red kontras tinggi
+    const student = currentStudent.value as (Student & { hoverPhoto?: string }) | undefined
+    const hasCustomSecondImg = Boolean(habibHoverPhoto || student?.hoverPhoto)
+    if (!hasCustomSecondImg) {
+      offCtx.filter = 'contrast(1.22) saturate(1.45) brightness(1.08) hue-rotate(-6deg)'
+    } else {
+      offCtx.filter = 'none'
+    }
+    offCtx.drawImage(revealImg, drawX, drawY, drawW, drawH)
+    offCtx.filter = 'none'
+
+    // Tint merah halus jika belum memakai file gambar kedua terpisah
+    if (!hasCustomSecondImg) {
+      offCtx.globalCompositeOperation = 'source-atop'
+      const tintGrad = offCtx.createLinearGradient(0, 0, w, h)
+      tintGrad.addColorStop(0, 'rgba(220, 38, 38, 0.24)')
+      tintGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.10)')
+      tintGrad.addColorStop(1, 'rgba(185, 28, 28, 0.30)')
+      offCtx.fillStyle = tintGrad
+      offCtx.fillRect(0, 0, w, h)
+    }
+
+    // Potong dengan Liquid Blob Mask bertepi lembut (Soft Feathered Edges)
+    offCtx.globalCompositeOperation = 'destination-in'
+    for (let i = 0; i < blobs.length; i++) {
+      const b = blobs[i]
+      if (!b) continue
+      const cx = b.x * w
+      const cy = b.y * h
+      const wobble = 1 + 0.11 * Math.sin(now * 0.0055 + i * 1.45)
+      const speedStretch = 1 + Math.min(0.28, Math.hypot(b.vx, b.vy) * 4.5)
+      const r = b.baseR * wobble * speedStretch * liquidRevealStrength
+
+      if (r <= 1) continue
+
+      const grad = offCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r)
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)')
+      grad.addColorStop(0.42, 'rgba(255, 255, 255, 0.88)')
+      grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.34)')
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+
+      offCtx.fillStyle = grad
+      offCtx.beginPath()
+      offCtx.arc(cx, cy, r, 0, Math.PI * 2)
+      offCtx.fill()
+    }
+    offCtx.globalCompositeOperation = 'source-over'
+
+    ctx.drawImage(offscreenCanvas, 0, 0)
+  }
+
+  if (liquidHovering || liquidRevealStrength > 0.01) {
+    liquidRafId = requestAnimationFrame(renderLiquidFrame)
+  } else {
+    liquidRafId = 0
+  }
+}
+
+function startLiquidLoop() {
+  if (!liquidRafId && isHabibTheme.value) {
+    liquidRafId = requestAnimationFrame(renderLiquidFrame)
+  }
+}
+
+function stopLiquidLoop() {
+  if (liquidRafId) {
+    cancelAnimationFrame(liquidRafId)
+    liquidRafId = 0
+  }
+  liquidHovering = false
+  liquidRevealStrength = 0
+}
+
+watch(
+  [isHabibTheme, () => currentStudent.value?.photo],
+  ([active]) => {
+    stopLiquidLoop()
+    if (active) {
+      loadHabibRevealImage()
+    } else {
+      revealImg = null
+      revealImgLoaded = false
+    }
+  },
+  { immediate: true },
+)
 
 const getThemeVars = (t?: MemberTheme) => {
   return {
@@ -206,6 +471,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
+  stopLiquidLoop()
   pinTrigger = null
   if (detailStudent.value) document.body.style.overflow = ''
 })
@@ -219,8 +485,203 @@ onUnmounted(() => {
     :class="[`decor-mode-${activeDecor}`, { 'theme-habib': isHabibTheme }]"
     :style="themeVars"
   >
-    <!-- Elemen Dekoratif Sesuai Tema Portofolio Masing-Masing -->
-    <div v-if="activeDecor === 'cosmic'" class="decor-layer habib-cosmic-bg" aria-hidden="true">
+    <!-- Latar khusus tema Habib: Sama seperti Spesial Animasi + Pesawat Red Dial Fighter -->
+    <div
+      v-if="isHabibTheme"
+      class="decor-layer habib-animation-bg"
+      :class="{ 'is-paused': habibPlanePaused }"
+      aria-hidden="true"
+    >
+      <svg
+        ref="habibSceneRef"
+        class="habib-cityscape-scene"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="habibSkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#040712" />
+            <stop offset="60%" stop-color="#0B132B" />
+            <stop offset="100%" stop-color="#162244" />
+          </linearGradient>
+          <linearGradient id="habibSearchlight" x1="0" y1="1" x2="0.4" y2="0">
+            <stop offset="0%" stop-color="#FDE047" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#FDE047" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="habibSearchlightR" x1="1" y1="1" x2="0.6" y2="0">
+            <stop offset="0%" stop-color="#FDE047" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#FDE047" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="habibRibbonGrad" x1="1" y1="0.5" x2="0" y2="0.5">
+            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.92" />
+            <stop offset="55%" stop-color="#FBBF24" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#FBBF24" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Langit Malam Spesial Animasi -->
+        <rect width="1440" height="900" fill="url(#habibSkyGrad)" />
+
+        <!-- Bintang & Sparkle -->
+        <g fill="#F8FAFC" opacity="0.75">
+          <circle cx="96" cy="92" r="1.6" />
+          <circle cx="188" cy="174" r="1.2" fill="#CFE5FF" />
+          <circle cx="290" cy="78" r="2.0" fill="#FFE7C4" />
+          <circle cx="412" cy="148" r="1.3" />
+          <circle cx="520" cy="64" r="1.5" fill="#FDE68A" />
+          <circle cx="910" cy="72" r="1.7" fill="#CFE5FF" />
+          <circle cx="1040" cy="134" r="1.4" />
+          <circle cx="1175" cy="84" r="2.0" fill="#FDE68A" />
+          <circle cx="1290" cy="168" r="1.5" />
+          <circle cx="1370" cy="96" r="1.2" fill="#FFE7C4" />
+          <circle cx="230" cy="280" r="1.4" />
+          <circle cx="1220" cy="260" r="1.4" fill="#CFE5FF" />
+        </g>
+
+        <!-- Konstelasi "V" di Langit Malam -->
+        <g opacity="0.55">
+          <path
+            d="M585 95 L650 135 L720 205 L790 135 L855 95"
+            fill="none"
+            stroke="#93C5FD"
+            stroke-width="1.8"
+          />
+          <path d="M585 87 L587 93 L593 95 L587 97 L585 103 L583 97 L577 95 L583 93 Z" fill="#E0F2FE" />
+          <path d="M650 128 L652 133 L657 135 L652 137 L650 142 L648 137 L643 135 L648 133 Z" fill="#E0F2FE" />
+          <path d="M720 197 L722 203 L728 205 L722 207 L720 213 L718 207 L712 205 L718 203 Z" fill="#FDE68A" />
+          <path d="M790 128 L792 133 L797 135 L792 137 L790 142 L788 137 L783 135 L788 133 Z" fill="#E0F2FE" />
+          <path d="M855 87 L857 93 L863 95 L857 97 L855 103 L853 97 L847 95 L853 93 Z" fill="#E0F2FE" />
+        </g>
+
+        <!-- Dua Lampu Sorot 2D dari Bawah -->
+        <polygon points="440,900 475,900 770,280 650,280" fill="url(#habibSearchlight)" />
+        <polygon points="965,900 1000,900 790,280 670,280" fill="url(#habibSearchlightR)" />
+
+        <!-- Gedung Layer Belakang -->
+        <g fill="#0F172A">
+          <rect x="40" y="505" width="160" height="395" />
+          <rect x="240" y="395" width="185" height="505" />
+          <rect x="470" y="545" width="150" height="355" />
+          <rect x="850" y="475" width="175" height="425" />
+          <rect x="1190" y="435" width="190" height="465" />
+        </g>
+        <g fill="#1E293B">
+          <rect x="40" y="505" width="160" height="5" />
+          <rect x="240" y="395" width="185" height="5" fill="#253558" />
+          <rect x="470" y="545" width="150" height="5" />
+          <rect x="850" y="475" width="175" height="5" fill="#253558" />
+          <rect x="1190" y="435" width="190" height="5" />
+        </g>
+
+        <!-- Jendela Gedung -->
+        <g fill="#FACC15" opacity="0.34">
+          <rect x="65" y="540" width="22" height="9" />
+          <rect x="108" y="540" width="22" height="9" />
+          <rect x="150" y="540" width="22" height="9" />
+          <rect x="65" y="572" width="22" height="9" />
+          <rect x="150" y="572" width="22" height="9" fill="#FDE047" />
+          <rect x="270" y="435" width="26" height="10" />
+          <rect x="318" y="435" width="26" height="10" fill="#FDE047" />
+          <rect x="366" y="435" width="26" height="10" />
+          <rect x="270" y="472" width="26" height="10" />
+          <rect x="366" y="472" width="26" height="10" />
+          <rect x="885" y="515" width="24" height="10" />
+          <rect x="930" y="515" width="24" height="10" />
+          <rect x="975" y="515" width="24" height="10" fill="#FDE047" />
+          <rect x="1225" y="475" width="26" height="10" />
+          <rect x="1275" y="475" width="26" height="10" fill="#FDE047" />
+          <rect x="1325" y="475" width="26" height="10" />
+        </g>
+
+        <!-- Menara Merah-Putih + Dek Emas (Sama Seperti Spesial Animasi) -->
+        <g>
+          <polygon points="1095,900 1165,900 1149,735 1111,735" fill="#DC2626" />
+          <polygon points="1111,735 1149,735 1142,638 1118,638" fill="#F1F5F9" />
+          <polygon points="1118,638 1142,638 1137,542 1123,542" fill="#DC2626" />
+          <polygon points="1123,542 1137,542 1133,448 1127,448" fill="#F1F5F9" />
+          <rect x="1110" y="633" width="40" height="9" fill="#FBBF24" />
+          <line x1="1130" y1="448" x2="1130" y2="418" stroke="#F8FAFC" stroke-width="3" />
+          <circle cx="1130" cy="414" r="4.5" fill="#F87171" class="habib-tower-beacon" />
+        </g>
+
+        <!-- Gedung Mid Layer + Helipad "H" -->
+        <g>
+          <rect x="370" y="510" width="135" height="390" fill="#0B1222" />
+          <rect x="370" y="510" width="135" height="5" fill="#334155" />
+          <rect x="615" y="695" width="210" height="205" fill="#111A2E" />
+          <rect x="615" y="695" width="210" height="5" fill="#38BDF8" />
+          <ellipse cx="720" cy="698" rx="46" ry="8" fill="none" stroke="#38BDF8" stroke-width="2" opacity="0.8" />
+          <text x="720" y="701" text-anchor="middle" fill="#E0F2FE" font-size="11" font-weight="800">H</text>
+          <rect x="960" y="485" width="135" height="415" fill="#0A101E" />
+          <rect x="960" y="485" width="135" height="5" fill="#334155" />
+        </g>
+
+        <!-- Gedung Front Layer Gelap -->
+        <g fill="#060A14">
+          <rect x="0" y="470" width="110" height="430" />
+          <rect x="1335" y="485" width="105" height="415" />
+          <rect x="0" y="875" width="1440" height="25" />
+        </g>
+
+        <!-- Jalur Terbang Pesawat Red Dial Fighter -->
+        <path
+          id="habib-plane-orbit-path"
+          d="M120 430 C 160 220, 420 155, 720 165 C 1020 175, 1280 230, 1315 415 C 1345 585, 1080 655, 720 655 C 360 655, 85 595, 120 430 Z"
+          fill="none"
+        />
+
+        <!-- Pesawat Red Dial Fighter (Top-Hat + Dial + Kokpit Cyan + Tapered Ribbon Trail) -->
+        <g class="habib-orbit-plane">
+          <animateMotion dur="24s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#habib-plane-orbit-path" />
+          </animateMotion>
+          <g transform="scale(0.86)">
+            <!-- Jejak Tapered Ribbon Merah-Emas di belakang pesawat -->
+            <path d="M-64 -6 L-190 -2 L-190 2 L-64 7 Z" fill="url(#habibRibbonGrad)" />
+            <!-- Api Thruster -->
+            <polygon points="-64,-5 -92,0 -64,6" fill="#FBBF24" />
+            <polygon points="-64,-2.5 -80,0 -64,2.5" fill="#38BDF8" />
+            <!-- Sirip Ekor -->
+            <polygon points="-48,-8 -70,-32 -38,-28 -20,-8" fill="#991B1B" />
+            <!-- Badan Utama & Shading Datar -->
+            <polygon points="-64,-9 26,-13 82,3 62,16 -58,14" fill="#DC2626" />
+            <polygon points="-58,4 82,3 62,16 -58,14" fill="#B91C1C" />
+            <polyline points="-64,-9 26,-13 82,3" fill="none" stroke="#FCA5A5" stroke-width="1.3" />
+            <!-- Panel Emas & Tanduk Moncong -->
+            <polygon points="10,2 36,2 31,11 7,11" fill="#F59E0B" />
+            <polygon points="68,3 90,1 74,10" fill="#FBBF24" />
+            <!-- Kokpit Kaca Cyan -->
+            <polygon points="4,-11 40,-9 58,0 14,0" fill="#38BDF8" />
+            <polygon points="13,-9 30,-8 22,-2 8,-2" fill="#FFFFFF" opacity="0.5" />
+            <!-- Sayap Depan Bawah -->
+            <polygon points="-30,8 -8,26 22,22 14,9" fill="#991B1B" />
+            <!-- Top-Hat Dial -->
+            <g transform="translate(-12, -13)">
+              <rect x="-26" y="-4" width="52" height="6" fill="#0F172A" />
+              <polygon points="-18,-4 -21,-36 21,-36 18,-4" fill="#1E293B" />
+              <rect x="-18.5" y="-12" width="37" height="6" fill="#EF4444" />
+              <!-- Dial Heksagonal Berputar -->
+              <g transform="translate(0, -23)" class="habib-plane-dial">
+                <polygon
+                  points="9.5,0 4.75,8.23 -4.75,8.23 -9.5,0 -4.75,-8.23 4.75,-8.23"
+                  fill="#0F172A"
+                  stroke="#FBBF24"
+                  stroke-width="2"
+                />
+                <line x1="0" y1="2.5" x2="0" y2="7.8" stroke="#FDE047" stroke-width="1.6" />
+                <line x1="0" y1="-2.5" x2="0" y2="-7.8" stroke="#FDE047" stroke-width="1.6" />
+                <line x1="2.5" y1="0" x2="7.8" y2="0" stroke="#FDE047" stroke-width="1.6" />
+                <line x1="-2.5" y1="0" x2="-7.8" y2="0" stroke="#FDE047" stroke-width="1.6" />
+                <circle cx="0" cy="-5.5" r="2" fill="#38BDF8" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div v-else-if="activeDecor === 'cosmic'" class="decor-layer habib-cosmic-bg" aria-hidden="true">
       <div class="habib-orb habib-orb-1"></div>
       <div class="habib-orb habib-orb-2"></div>
       <svg class="habib-constellation" viewBox="0 0 1200 700" fill="none">
@@ -339,6 +800,18 @@ onUnmounted(() => {
               @click="goToMember(currentIndex + 1)"
             >
               Next
+            </button>
+            <button
+              v-if="isHabibTheme"
+              type="button"
+              class="ctrl-btn habib-flight-toggle"
+              :aria-label="
+                habibPlanePaused ? 'Lanjutkan penerbangan pesawat' : 'Jeda penerbangan pesawat'
+              "
+              :aria-pressed="habibPlanePaused"
+              @click="toggleHabibPlane"
+            >
+              <span aria-hidden="true">{{ habibPlanePaused ? '▶' : 'Ⅱ' }}</span>
             </button>
           </div>
 
@@ -460,14 +933,30 @@ onUnmounted(() => {
                 <img :src="waifuNino" alt="Nino" class="m-waifu mw-side-left from-bottom" />
                 <img :src="waifuItsuki" alt="Itsuki" class="m-waifu mw-side-right from-bottom" />
               </div>
-              <div class="portrait-frame">
+
+              <!-- Khusus Habib: Two Layer Image Liquid Blob Cursor Reveal with Soft Feathered Edges -->
+              <div
+                ref="habibPortraitFrameRef"
+                class="portrait-frame"
+                :class="{ 'is-habib-liquid': isHabibTheme }"
+                @pointerenter="onHabibPointerEnter"
+                @pointermove="onHabibPointerMove"
+                @pointerleave="onHabibPointerLeave"
+              >
                 <img
                   v-if="currentStudent"
                   :src="currentStudent.photo"
                   :alt="currentStudent.name"
                   class="portrait-img member-anim-img"
                 />
+                <canvas
+                  v-if="isHabibTheme"
+                  ref="habibLiquidCanvasRef"
+                  class="habib-liquid-canvas"
+                  aria-hidden="true"
+                />
               </div>
+
               <div class="center-nameplate member-anim-meta">
                 <span class="nameplate-num">{{ formattedNumber }}</span>
                 <span class="nameplate-name">{{ currentStudent?.name }}</span>
@@ -661,9 +1150,9 @@ onUnmounted(() => {
     color 0.45s ease;
 }
 
-/* Tema khusus Habib Alfino (Void Black & Cosmic Violet - habib-alfino.my.id) */
+/* Tema khusus Habib Alfino */
 .members-fullscreen.theme-habib {
-  background: #000000;
+  background: #040712;
   color: #ffffff;
 }
 
@@ -675,7 +1164,7 @@ onUnmounted(() => {
 .members-fullscreen.theme-habib .counter-current,
 .members-fullscreen.theme-habib .selector-label,
 .members-fullscreen.theme-habib .member-nickname strong {
-  color: #c084fc;
+  color: #ef4444;
 }
 
 .members-fullscreen.theme-habib .editorial-title,
@@ -690,42 +1179,42 @@ onUnmounted(() => {
 }
 
 .members-fullscreen.theme-habib .ctrl-btn {
-  border-color: #8b5cf6;
-  background: rgba(16, 16, 26, 0.85);
+  border-color: #dc2626;
+  background: rgba(11, 19, 43, 0.85);
   color: #ffffff;
 }
 
 .members-fullscreen.theme-habib .ctrl-btn:hover {
-  background: rgba(139, 92, 246, 0.22);
+  background: rgba(220, 38, 38, 0.22);
 }
 
 .members-fullscreen.theme-habib .ctrl-btn-primary {
-  background: #8b5cf6;
-  border-color: #8b5cf6;
+  background: #dc2626;
+  border-color: #dc2626;
   color: #ffffff;
 }
 
 .members-fullscreen.theme-habib .ctrl-btn-primary:hover {
-  background: #6d28d9;
-  border-color: #6d28d9;
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 
 .members-fullscreen.theme-habib .bg-giant-num {
-  -webkit-text-stroke-color: rgba(139, 92, 246, 0.28);
+  -webkit-text-stroke-color: rgba(148, 163, 184, 0.22);
 }
 
 .members-fullscreen.theme-habib .name-top {
-  color: rgba(139, 92, 246, 0.18);
+  color: rgba(148, 163, 184, 0.18);
 }
 
 .members-fullscreen.theme-habib .name-bottom {
-  color: rgba(192, 132, 252, 0.24);
+  color: rgba(148, 163, 184, 0.22);
 }
 
 .members-fullscreen.theme-habib .member-badge {
-  border-color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.16);
-  color: #c084fc;
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
 }
 
 .habib-cosmic-bg {
@@ -901,14 +1390,195 @@ onUnmounted(() => {
 }
 
 .members-fullscreen.theme-habib .portfolio-btn {
-  border-color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.16);
-  color: #c084fc;
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.14);
+  color: #f1f5f9;
 }
 
 .members-fullscreen.theme-habib .portfolio-btn:hover {
-  background: #8b5cf6;
+  background: #dc2626;
   color: #ffffff;
+}
+
+/* Animasi SVG Khusus Habib */
+.habib-tower-beacon {
+  animation: habibBeaconBlink 1.4s ease-in-out infinite;
+}
+
+.habib-plane-dial {
+  animation: habibDialSpin 6s linear infinite;
+}
+
+.habib-animation-bg.is-paused .habib-tower-beacon,
+.habib-animation-bg.is-paused .habib-plane-dial {
+  animation-play-state: paused;
+}
+
+@keyframes habibBeaconBlink {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes habibDialSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Canvas Two-Layer Liquid Blob Reveal */
+.portrait-frame.is-habib-liquid {
+  cursor: crosshair;
+}
+
+.habib-liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@media (min-width: 901px) {
+  .members-fullscreen.theme-habib {
+    --m-bg: #040712 !important;
+    --m-surface: #0b132b !important;
+    --m-text: #f1f5f9 !important;
+    --m-muted: #94a3b8 !important;
+    --m-accent: #dc2626 !important;
+    --m-accent-text: #ffffff !important;
+    --m-border: rgba(148, 163, 184, 0.3) !important;
+    --m-ghost: rgba(148, 163, 184, 0.16) !important;
+    background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%);
+  }
+
+  .members-fullscreen.theme-habib .editorial-sub,
+  .members-fullscreen.theme-habib .counter-current,
+  .members-fullscreen.theme-habib .selector-label,
+  .members-fullscreen.theme-habib .member-nickname strong {
+    color: #ef4444;
+  }
+
+  .members-fullscreen.theme-habib .counter-sep,
+  .members-fullscreen.theme-habib .counter-total {
+    color: #94a3b8;
+  }
+
+  .members-fullscreen.theme-habib .ctrl-btn {
+    border-color: #dc2626;
+    background: rgba(4, 7, 18, 0.88);
+    color: #f1f5f9;
+  }
+
+  .members-fullscreen.theme-habib .ctrl-btn:hover {
+    background: rgba(220, 38, 38, 0.2);
+  }
+
+  .members-fullscreen.theme-habib .ctrl-btn-primary {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+  }
+
+  .members-fullscreen.theme-habib .ctrl-btn-primary:hover {
+    border-color: #b91c1c;
+    background: #b91c1c;
+  }
+
+  .members-fullscreen.theme-habib .bg-giant-num {
+    -webkit-text-stroke-color: rgba(148, 163, 184, 0.22);
+  }
+
+  .members-fullscreen.theme-habib .name-top,
+  .members-fullscreen.theme-habib .name-bottom {
+    color: rgba(148, 163, 184, 0.2);
+  }
+
+  .members-fullscreen.theme-habib .member-badge {
+    border-color: #dc2626;
+    background: rgba(11, 19, 43, 0.92);
+    color: #f1f5f9;
+  }
+
+  .members-fullscreen.theme-habib .portfolio-btn {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.12);
+    color: #f1f5f9;
+  }
+
+  .members-fullscreen.theme-habib .portfolio-btn:hover {
+    background: #dc2626;
+    color: #ffffff;
+  }
+
+  .members-fullscreen.theme-habib :deep(.thumb-item.has-theme.active) {
+    border-color: #dc2626;
+    border-left-color: #f1f5f9;
+    background: #dc2626;
+    color: #ffffff;
+  }
+
+  .habib-animation-bg {
+    background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%);
+  }
+
+  .habib-cityscape-scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0.94;
+  }
+
+  .members-fullscreen.theme-habib .habib-flight-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #dc2626;
+    border-radius: 6px;
+    background: #0b132b;
+    color: #f1f5f9;
+    cursor: pointer;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .members-fullscreen.theme-habib .habib-flight-toggle:hover {
+    background: #dc2626;
+    color: #ffffff;
+  }
+
+  .members-fullscreen.theme-habib .habib-flight-toggle:focus-visible {
+    outline: 3px solid #f1f5f9;
+    outline-offset: 3px;
+  }
+
+  .habib-flight-toggle span {
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .members-fullscreen.theme-habib .habib-flight-toggle:active {
+    background: #a80f1b;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .members-fullscreen.theme-habib .habib-orbit-plane,
+  .members-fullscreen.theme-habib .habib-flight-toggle {
+    display: none;
+  }
 }
 
 .theme-tags {
@@ -935,7 +1605,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
-/* Decor: Grid (Alina, Arlan, Huda, Desi, Fadhil, Hanna, Indi, Kanzha, Keysa, Shindy, Talitha) */
+/* Decor: Grid */
 .decor-grid {
   background-image:
     linear-gradient(var(--m-ghost) 1px, transparent 1px),
@@ -1018,7 +1688,7 @@ onUnmounted(() => {
   right: 1rem;
 }
 
-/* Decor: Editorial Paper (Afa, Galuh, Nikko, Lukluul, Nazna, Raihaan) */
+/* Decor: Editorial Paper */
 .decor-editorial .editorial-dots {
   position: absolute;
   inset: 0;
@@ -1038,7 +1708,7 @@ onUnmounted(() => {
   opacity: 0.65;
 }
 
-/* Decor: Neobrutal (Galuh) */
+/* Decor: Neobrutal */
 .decor-neobrutal {
   background-image: radial-gradient(var(--m-ghost) 1.5px, transparent 1.5px);
   background-size: 22px 22px;
@@ -1338,7 +2008,7 @@ onUnmounted(() => {
   align-items: center;
 }
 
-/* Menu Project di Samping Kiri (Nama Panggilan + ↑ + 2 Kartu + ↓) */
+/* Menu Project di Samping Kiri */
 .side-projects {
   display: flex;
   flex-direction: column;
@@ -1836,7 +2506,7 @@ onUnmounted(() => {
 }
 
 .member-sheet.sheet-habib {
-  background: #000000;
+  background: #040712;
   color: #ffffff;
 }
 
@@ -1860,7 +2530,6 @@ onUnmounted(() => {
   transform: translateY(100%);
 }
 
-/* Jangan bisa dipencet lagi selama panel sedang menutup */
 .sheet-leave-active {
   pointer-events: none;
 }
@@ -1977,7 +2646,6 @@ onUnmounted(() => {
   padding: 3.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
 }
 
-/* Rata tengah vertikal tanpa memotong konten saat layar pendek */
 .sheet-body > :first-child {
   margin-top: auto;
 }
