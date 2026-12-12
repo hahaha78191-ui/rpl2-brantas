@@ -7,8 +7,6 @@ import nahidaSplash from '@/assets/spesialCard/nikko/nahida_splash.png'
 import aranaraBlue from '@/assets/spesialCard/nikko/aranara_blue.png'
 import aranaraGreen from '@/assets/spesialCard/nikko/aranara_green.png'
 import aranaraMusic from '@/assets/spesialCard/nikko/aranara_music.png'
-import fungusDendro from '@/assets/spesialCard/nikko/fungus_dendro.png'
-import fungusHydro from '@/assets/spesialCard/nikko/fungus_hydro.png'
 import fgCenter from '@/assets/spesialCard/nikko/splash_fg_center.png'
 import fgLeft from '@/assets/spesialCard/nikko/splash_fg_left.png'
 import fgRight from '@/assets/spesialCard/nikko/splash_fg_right.png'
@@ -253,7 +251,7 @@ function startIntro(rootEl: HTMLDivElement) {
 
   // ---------- Animasi ----------
   const ctx = gsap.context(() => {
-    // Idle melayang untuk Aranara & Jamur di hutan Sumeru
+    // Idle melayang untuk Aranara di hutan Sumeru
     critters.forEach((el, idx) => {
       gsap.to(el, {
         y: idx % 2 === 0 ? -14 : 12,
@@ -323,6 +321,22 @@ function startIntro(rootEl: HTMLDivElement) {
         { opacity: 1, scale: 1, filter: 'blur(0px) brightness(1)', duration: 0.5, ease: 'power2.out', clearProps: 'filter' },
         T.drop + 0.02
       );
+
+    // Teks mengikuti suara di lagu (detik): "I" 4.75, "spy" 5.2, "a" 6.4, "new" 6.72, "friend" 6.95
+    const spyWords = (line: string) => rootEl.querySelectorAll<HTMLElement>(line + ' .spy-word');
+    const wordIn = (el: Element | undefined, at: number) => {
+      if (!el) return;
+      tl!.fromTo(
+        el,
+        { autoAlpha: 0, y: 30, scale: 0.6, filter: 'blur(8px)' },
+        { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.45, ease: 'back.out(2)' },
+        at
+      );
+    };
+    [4.75, 5.2].forEach((at, i) => wordIn(spyWords('.spy-line-a')[i], at));
+    tl.to(spyWords('.spy-line-a'), { autoAlpha: 0, y: -24, duration: 0.3, stagger: 0.05, ease: 'power1.in' }, 6.05);
+    [6.4, 6.72, 6.95].forEach((at, i) => wordIn(spyWords('.spy-line-b')[i], at));
+    tl.to(spyWords('.spy-line-b'), { autoAlpha: 0, scale: 1.15, duration: 0.35, stagger: 0.04, ease: 'power1.in' }, 8.5);
 
     // Foliage: bertunas dari tepi bawah, rumpun kanan dulu lalu tengah & kiri, lalu terus membesar pelan
     const foliageTl = gsap.timeline();
@@ -514,11 +528,9 @@ onUnmounted(() => dispose())
       <span class="firefly f5"></span>
       <span class="firefly f6"></span>
 
-      <!-- Aranara & Floating Fungi di Hutan Sumeru -->
-      <img :src="fungusDendro" alt="" class="intro-critter critter-fungus-dendro" />
+      <!-- Aranara di Hutan Sumeru -->
       <img :src="aranaraGreen" alt="" class="intro-critter critter-aranara-green" />
       <img :src="aranaraMusic" alt="" class="intro-critter critter-aranara-music" />
-      <img :src="fungusHydro" alt="" class="intro-critter critter-fungus-hydro" />
       <img :src="aranaraBlue" alt="" class="intro-critter critter-aranara-blue" />
 
       <div class="forest-floor"></div>
@@ -565,6 +577,17 @@ onUnmounted(() => dispose())
         </g>
       </svg>
     </div>
+
+    <!-- Teks suara "I spy... a new friend": muncul bergantian di dua sisi -->
+    <p class="spy-line spy-line-a">
+      <span class="spy-word">I</span>
+      <span class="spy-word">spy...</span>
+    </p>
+    <p class="spy-line spy-line-b">
+      <span class="spy-word">a</span>
+      <span class="spy-word">new</span>
+      <span class="spy-word spy-friend">friend!</span>
+    </p>
 
     <div class="nikko-hud-tag" id="nikkoHudTag">MENCARI TEMAN BARU...</div>
 
@@ -683,10 +706,8 @@ onUnmounted(() => dispose())
   will-change: transform;
 }
 
-.critter-fungus-dendro { top: 26%; left: 26%; width: clamp(82px, 10vw, 136px); }
 .critter-aranara-green { bottom: 26%; left: 28%; }
 .critter-aranara-music { top: 38%; left: 37%; width: clamp(66px, 8.2vw, 110px); }
-.critter-fungus-hydro  { top: 32%; right: 27%; width: clamp(78px, 9.5vw, 126px); }
 .critter-aranara-blue  { bottom: 25%; right: 29%; }
 
 .nahida-swing-glow {
@@ -832,6 +853,44 @@ onUnmounted(() => dispose())
 .vf-hand-br {
   bottom: clamp(8px, 2.5vh, 24px);
   right: clamp(8px, 2.5vw, 24px);
+}
+
+.spy-line {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin: 0;
+  font-family: 'Kurale', 'Outfit', Georgia, serif;
+  font-size: min(5vw, 9vh);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #ecfdf5;
+  text-shadow:
+    0 0 14px rgba(52, 211, 153, 0.9),
+    0 3px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.spy-line-a {
+  top: 62%;
+  left: 9%;
+}
+
+.spy-line-b {
+  top: 30%;
+  right: 7%;
+}
+
+.spy-word {
+  display: inline-block;
+  visibility: hidden; /* dimunculkan GSAP sesuai suara */
+}
+
+.spy-friend {
+  font-size: 1.4em;
+  color: #bbf7a0;
 }
 
 .nikko-hud-tag {
@@ -1107,9 +1166,12 @@ onUnmounted(() => dispose())
 
 /* ---- Potret / layar sempit ---- */
 @media (max-aspect-ratio: 1/1) {
-  /* jauhkan fungus/aranara dari Nahida di layar sempit */
+  /* layar tegak: teks di atas lalu di bawah Nahida */
+  .spy-line { left: 0; right: 0; justify-content: center; font-size: min(11vw, 6vh); }
+  .spy-line-a { top: 19%; }
+  .spy-line-b { top: 73%; }
+  /* jauhkan Aranara dari Nahida di layar sempit */
   .critter-aranara-music { top: 30%; left: 29%; }
-  .critter-fungus-hydro { top: 29%; right: 26%; }
   .splash-char-wrap { left: 50vw; top: 9vh; }
   .splash-char-img { height: min(74vh, 165vw); }
   .splash-elements { left: 50vw; top: 8vh; }

@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } fr
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
 import { animateOnScroll, useGsapContext } from '@/composables/useGsapAnimations'
 import GroupRandomizerSection from './GroupRandomizerSection.vue'
+import MusicBeatBars from './MusicBeatBars.vue'
 import {
   playExplosionSfx,
   playSpecialBacksound,
@@ -924,6 +925,8 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
+      <!-- Efek beat mengikuti lagu di kartu Nikko -->
+      <MusicBeatBars v-if="showWinnerModal && !isSpecialIntro && currentPick?.absen === 15" />
     </Teleport>
 </template>
 

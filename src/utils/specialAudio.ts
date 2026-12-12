@@ -48,6 +48,31 @@ export function keepCardMusic(audio: HTMLAudioElement): void {
 export function stopCardMusic(): void {
   cardMusic?.pause()
   cardMusic = null
+  cardSource?.disconnect()
+  cardAnalyser?.disconnect()
+  cardSource = null
+  cardAnalyser = null
+}
+
+// Penganalisis frekuensi lagu kartu (dipakai efek beat)
+let cardSource: MediaElementAudioSourceNode | null = null
+let cardAnalyser: AnalyserNode | null = null
+
+export function getCardAnalyser(): AnalyserNode | null {
+  if (!cardMusic || cardAnalyser) return cardAnalyser
+  const ctx = getAudioContext()
+  // Jangan sambungkan sebelum AudioContext aktif, nanti lagunya jadi bisu
+  if (!ctx || ctx.state !== 'running') return null
+
+  cardSource = ctx.createMediaElementSource(cardMusic)
+  cardAnalyser = ctx.createAnalyser()
+  cardAnalyser.fftSize = 1024
+  cardAnalyser.smoothingTimeConstant = 0.7
+  cardAnalyser.minDecibels = -85
+  cardAnalyser.maxDecibels = -15
+  cardSource.connect(cardAnalyser)
+  cardAnalyser.connect(ctx.destination)
+  return cardAnalyser
 }
 
 export function stopSpecialBacksound(): void {
