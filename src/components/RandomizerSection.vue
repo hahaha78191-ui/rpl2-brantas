@@ -14,7 +14,9 @@ import nahidaDeco from '@/assets/spesialCard/nahida_comment_deco_transparent.png
 import nahidaCurious from '@/assets/spesialCard/nahida_curious.png'
 import nahidaFists from '@/assets/spesialCard/nahida_fists.png'
 import nahidaFloating from '@/assets/spesialCard/nahida_floating_transparent.png'
-import nahidaWink from '@/assets/spesialCard/nahida_wink.png'
+import nahidaWink from '@/assets/spesialCard/nahida_wink.png'
+import tanganNahidaAtas from '@/assets/spesialCard/nikko/tangan_nahida_atas.png'
+import tanganNahidaBawah from '@/assets/spesialCard/nikko/tangan_nahida_bawah.png'
 import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
 import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
 import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
@@ -656,82 +658,8 @@ onUnmounted(() => {
           <template v-if="currentPick.absen === 15">
             <div class="nikko-ornaments-layer" aria-hidden="true">
               <!-- Tangan kiri-atas bentuk L (jempol & telunjuk membingkai) -->
-              <svg class="anime-hand-l anime-hand-tl" viewBox="0 0 220 150" fill="none">
-                <g transform="translate(0, 150) scale(1, -1)">
-                  <path
-                    d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-                    fill="#fde6d8"
-                    stroke="#3b2618"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <ellipse
-                    cx="195"
-                    cy="61"
-                    rx="7"
-                    ry="3.4"
-                    fill="#fff5f0"
-                    stroke="#3b2618"
-                    stroke-width="1.6"
-                  />
-                  <ellipse
-                    cx="131"
-                    cy="14"
-                    rx="3.2"
-                    ry="6.2"
-                    transform="rotate(18 131 14)"
-                    fill="#fff5f0"
-                    stroke="#3b2618"
-                    stroke-width="1.6"
-                  />
-                  <path
-                    d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116"
-                    stroke="#8c5a3c"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                  />
-                </g>
-              </svg>
-
-              <!-- Tangan kanan-bawah bentuk L (jempol & telunjuk membingkai) -->
-              <svg class="anime-hand-l anime-hand-br" viewBox="0 0 220 150" fill="none">
-                <g transform="translate(220, 0) scale(-1, 1)">
-                  <path
-                    d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-                    fill="#fde6d8"
-                    stroke="#3b2618"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <ellipse
-                    cx="195"
-                    cy="61"
-                    rx="7"
-                    ry="3.4"
-                    fill="#fff5f0"
-                    stroke="#3b2618"
-                    stroke-width="1.6"
-                  />
-                  <ellipse
-                    cx="131"
-                    cy="14"
-                    rx="3.2"
-                    ry="6.2"
-                    transform="rotate(18 131 14)"
-                    fill="#fff5f0"
-                    stroke="#3b2618"
-                    stroke-width="1.6"
-                  />
-                  <path
-                    d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116"
-                    stroke="#8c5a3c"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                  />
-                </g>
-              </svg>
+              <img :src="tanganNahidaAtas" alt="" class="anime-hand-l anime-hand-tl" />
+              <img :src="tanganNahidaBawah" alt="" class="anime-hand-l anime-hand-br" />
 
               <!-- Berbagai ornamen dari src/assets/spesialCard -->
               <img :src="nahidaDeco" alt="" class="nikko-orn nikko-orn-deco" />
@@ -2839,21 +2767,38 @@ onUnmounted(() => {
 
 .anime-hand-l {
   position: absolute;
-  width: clamp(86px, 12vw, 122px);
   height: auto;
-  filter: drop-shadow(0 8px 16px rgba(34, 63, 45, 0.3));
 }
 
 .anime-hand-tl {
-  top: -28px;
-  left: -26px;
+  top: -34px;
+  left: -56px;
+  width: clamp(104px, 15vw, 170px);
+  /* pangkal lengan memudar supaya potongannya tidak kaku */
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
   animation: hand-frame-tl 2.6s ease-in-out infinite;
 }
 
 .anime-hand-br {
-  bottom: -28px;
-  right: -26px;
+  right: -44px;
+  bottom: -40px;
+  width: clamp(96px, 13vw, 150px);
+  mask-image: linear-gradient(135deg, #000 72%, transparent 96%);
   animation: hand-frame-br 2.6s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  .anime-hand-tl {
+    top: -30px;
+    left: -22px;
+    width: 100px;
+  }
+
+  .anime-hand-br {
+    right: -14px;
+    bottom: -44px;
+    width: 92px;
+  }
 }
 
 @keyframes hand-frame-tl {

@@ -4,6 +4,8 @@ import { gsap } from 'gsap'
 import { keepCardMusic, stopSpecialBacksound } from '@/utils/specialAudio'
 import introSong from '@/assets/spesialCard/nikko/intro_nahida.mp3'
 import nahidaSplash from '@/assets/spesialCard/nikko/nahida_splash.png'
+import tanganAtas from '@/assets/spesialCard/nikko/tangan_nahida_atas.png'
+import tanganBawah from '@/assets/spesialCard/nikko/tangan_nahida_bawah.png'
 import aranaraBlue from '@/assets/spesialCard/nikko/aranara_blue.png'
 import aranaraGreen from '@/assets/spesialCard/nikko/aranara_green.png'
 import aranaraMusic from '@/assets/spesialCard/nikko/aranara_music.png'
@@ -545,37 +547,8 @@ onUnmounted(() => dispose())
     <div class="hands-viewfinder" id="handsViewfinder">
       <div class="viewfinder-box" id="viewfinderBox"></div>
 
-      <svg class="vf-hand vf-hand-tl" viewBox="0 0 220 150" fill="none">
-        <g transform="translate(0, 150) scale(1, -1)">
-          <path
-            d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-            fill="#fde6d8"
-            stroke="#3b2618"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-        </g>
-      </svg>
-
-      <svg class="vf-hand vf-hand-br" viewBox="0 0 220 150" fill="none">
-        <g transform="translate(220, 0) scale(-1, 1)">
-          <path
-            d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-            fill="#fde6d8"
-            stroke="#3b2618"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-        </g>
-      </svg>
+      <img :src="tanganAtas" alt="" class="vf-hand vf-hand-tl" />
+      <img :src="tanganBawah" alt="" class="vf-hand vf-hand-br" />
     </div>
 
     <!-- Teks suara "I spy... a new friend": muncul bergantian di dua sisi -->
@@ -840,19 +813,20 @@ onUnmounted(() => dispose())
 
 .vf-hand {
   position: absolute;
-  width: clamp(160px, 24vw, 240px);
   height: auto;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.4));
 }
 
 .vf-hand-tl {
-  top: clamp(8px, 2.5vh, 24px);
-  left: clamp(8px, 2.5vw, 24px);
+  top: 2%;
+  left: -5%;
+  width: min(34vw, 62vh);
 }
 
 .vf-hand-br {
-  bottom: clamp(8px, 2.5vh, 24px);
-  right: clamp(8px, 2.5vw, 24px);
+  right: -2%;
+  bottom: -3%;
+  width: min(28vw, 54vh);
 }
 
 .spy-line {
@@ -1188,7 +1162,9 @@ onUnmounted(() => dispose())
 
 @media (max-width: 640px) {
   .nikko-intro-skip kbd { display: none; }
-  .vf-hand { width: clamp(118px, 32vw, 160px); }
+  .vf-hand-tl { width: 68vw; left: -9%; }
+  .vf-hand-br { width: 60vw; right: -4%; bottom: -1%; }
+  .nikko-hud-tag { left: 3%; transform: none; font-size: 0.62rem; letter-spacing: 0.08em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
