@@ -132,7 +132,9 @@ const startReveal = (winner: Student, delay: number) => {
 
     isSpecialIntro.value = true
     grendyIntroStep.value = 'error'
-    playSpecialBacksound(winner.absen)
+    if (winner.absen !== 14) {
+      playSpecialBacksound(winner.absen)
+    }
 
     // Khusus Grendy (Absen 17): Error Glitch -> Buka Windows -> Kartu Selamat
     if (winner.absen === 17) {
