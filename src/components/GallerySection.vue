@@ -70,7 +70,9 @@ onMounted(() => {
           start: 'top top',
           end: () => `+=${Math.max(900, getScrollDistance() * 1.15)}`,
           pin: true,
-          scrub: 0.75,
+          anticipatePin: 1,
+          scrub: 0.65,
+          fastScrollEnd: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             scrollProgress.value = self.progress
@@ -133,7 +135,7 @@ onUnmounted(() => {
             <img
               :src="item.src"
               :alt="`Foto galeri XI RPL 2 #${index + 1}`"
-              loading="lazy"
+              loading="eager"
               decoding="async"
               class="gallery-photo"
             />

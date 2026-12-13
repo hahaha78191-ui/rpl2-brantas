@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { classInfo } from '@/data/classData'
-import { useGsapContext } from '@/composables/useGsapAnimations'
+import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 
 const aboutRef = ref<HTMLElement | null>(null)
 const { gsap, initGsap } = useGsapContext(() => aboutRef.value)
+const lowEnd = isLowEndDevice()
 const highlightedWords = new Set([
   'sekadar',
   'belajar',
@@ -26,6 +27,84 @@ const storyWords =
 const storyAccessibleText = storyWords.map((word) => word.text).join(' ')
 const animatedWordCount = Math.max(1, storyWords.filter((word) => !word.initial).length)
 const highlightDarkColors = ['#06121a', '#06160b', '#191400', '#1b0508', '#14081d']
+
+const onWordHover = (e: Event) => {
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  gsap.fromTo(
+    el,
+    { scaleY: 1.24, scaleX: 0.86, y: -10 },
+    {
+      scaleY: 1,
+      scaleX: 1,
+      y: 0,
+      duration: 0.65,
+      ease: 'elastic.out(1.1, 0.4)',
+      overwrite: 'auto',
+    },
+  )
+}
+
+const onWordClick = (index: number) => {
+  const words = aboutRef.value?.querySelectorAll<HTMLElement>('.about-word')
+  if (!words) return
+  ;[index - 1, index, index + 1].forEach((idx, offset) => {
+    const target = words[idx]
+    if (!target) return
+    gsap.fromTo(
+      target,
+      { y: offset === 1 ? -22 : -12, rotation: offset === 0 ? -8 : offset === 2 ? 8 : 0, scale: 1.16 },
+      {
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        duration: 0.7,
+        delay: Math.abs(offset - 1) * 0.05,
+        ease: 'elastic.out(1.2, 0.42)',
+        overwrite: 'auto',
+      },
+    )
+  })
+}
+
+const onToyInteract = (e: Event) => {
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  gsap.to(el, {
+    rotation: '+=180',
+    scale: 1.32,
+    duration: 0.35,
+    ease: 'back.out(2)',
+    overwrite: 'auto',
+    onComplete: () => {
+      gsap.to(el, {
+        scale: 1,
+        duration: 0.55,
+        ease: 'elastic.out(1, 0.45)',
+      })
+    },
+  })
+}
+
+let toysQuickX: gsap.QuickToFunc | null = null
+let toysQuickY: gsap.QuickToFunc | null = null
+
+const onStoryPointerMove = (e: PointerEvent) => {
+  if (lowEnd || !toysQuickX || !toysQuickY) return
+  const panel = e.currentTarget as HTMLElement | null
+  if (!panel) return
+  const rect = panel.getBoundingClientRect()
+  const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5
+  const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5
+  toysQuickX(nx * 28)
+  toysQuickY(ny * 20)
+}
+
+const onStoryPointerLeave = () => {
+  if (!toysQuickX || !toysQuickY) return
+  toysQuickX(0)
+  toysQuickY(0)
+}
 
 onMounted(() => {
   initGsap(() => {
@@ -85,7 +164,9 @@ onMounted(() => {
           start: 'top top',
           end: () => `+=${horizontalDistance()}`,
           pin: true,
-          scrub: 0.2,
+          anticipatePin: 1,
+          scrub: 0.25,
+          fastScrollEnd: true,
           invalidateOnRefresh: true,
         },
       })
@@ -157,26 +238,78 @@ onMounted(() => {
           storyStart,
         )
         .fromTo(
-          '.about-word:not(.about-word-initial)',
-          {
-            opacity: 0,
-            x: (index) => (index % 2 === 0 ? -36 : 36),
-            y: (index) => (index % 3 === 0 ? -30 : 34),
-            rotation: (index) => (index % 2 === 0 ? -5 : 5),
-            scale: 0.82,
-          },
+          '.gsap-toy',
+          { opacity: 0, scale: 0.4, y: (i) => (i % 2 === 0 ? -32 : 32), rotation: -45 },
           {
             opacity: 1,
-            x: 0,
-            y: 0,
-            rotation: 0,
             scale: 1,
-            duration: wordStagger * 0.85,
-            stagger: wordStagger,
-            ease: 'bounce.out',
+            y: (i) => (i % 2 === 0 ? 18 : -18),
+            rotation: (i) => (i % 2 === 0 ? 220 : -180),
+            duration: 0.28,
+            stagger: (1 - storyStart) / 7,
+            ease: 'back.out(1.7)',
           },
           storyStart,
         )
+        .fromTo(
+          '.gsap-toy-wave-path',
+          { strokeDashoffset: 120 },
+          {
+            strokeDashoffset: 0,
+            duration: (1 - storyStart) * 0.55,
+            ease: 'none',
+          },
+          storyStart + (1 - storyStart) * 0.15,
+        )
+      const toysLayer = story.querySelector<HTMLElement>('.gsap-toys-layer')
+      if (toysLayer && !lowEnd) {
+        toysQuickX = gsap.quickTo(toysLayer, 'x', { duration: 0.45, ease: 'power3.out' })
+        toysQuickY = gsap.quickTo(toysLayer, 'y', { duration: 0.45, ease: 'power3.out' })
+      }
+
+      const animatedWords = story.querySelectorAll<HTMLElement>('.about-word:not(.about-word-initial)')
+      animatedWords.forEach((wordEl, idx) => {
+        const at = storyStart + idx * wordStagger
+        const variant = idx % 5
+        const dur = Math.min(wordStagger * 0.95, Math.max(0.02, 1 - at))
+
+        if (variant === 0) {
+          timeline.fromTo(
+            wordEl,
+            { opacity: 0, scaleY: 0.25, scaleX: 1.4, skewX: 18 },
+            { opacity: 1, scaleY: 1, scaleX: 1, skewX: 0, duration: dur, ease: 'elastic.out(1, 0.55)' },
+            at,
+          )
+        } else if (variant === 1) {
+          timeline.fromTo(
+            wordEl,
+            { opacity: 0, rotationX: -75, y: 38 },
+            { opacity: 1, rotationX: 0, y: 0, duration: dur, ease: 'back.out(1.9)' },
+            at,
+          )
+        } else if (variant === 2) {
+          timeline.fromTo(
+            wordEl,
+            { opacity: 0, x: 56, skewX: -14 },
+            { opacity: 1, x: 0, skewX: 0, duration: dur, ease: 'power3.out' },
+            at,
+          )
+        } else if (variant === 3) {
+          timeline.fromTo(
+            wordEl,
+            { opacity: 0, y: -48, rotation: -12, scale: 0.76 },
+            { opacity: 1, y: 0, rotation: 0, scale: 1, duration: dur, ease: 'bounce.out' },
+            at,
+          )
+        } else {
+          timeline.fromTo(
+            wordEl,
+            { opacity: 0, scale: 0.25, rotation: 22 },
+            { opacity: 1, scale: 1, rotation: 0, duration: dur, ease: 'back.out(2.2)' },
+            at,
+          )
+        }
+      })
 
       // Animate highlighted words right as each word lands in center view
       const words = story.querySelectorAll<HTMLElement>('.about-word')
@@ -263,8 +396,22 @@ onMounted(() => {
         },
       })
 
-      storyTl.fromTo(
-        '.about-word',
+      storyTl
+        .fromTo(
+          '.gsap-toy',
+          { opacity: 0, scale: 0.5, rotation: -30 },
+          {
+            opacity: 1,
+            scale: 1,
+            rotation: 0,
+            duration: 0.4,
+            stagger: 0.08,
+            ease: 'back.out(1.7)',
+          },
+          0,
+        )
+        .fromTo(
+          '.about-word',
         {
           opacity: 0,
           x: (index) => (index % 2 === 0 ? -24 : 24),
@@ -339,8 +486,89 @@ onMounted(() => {
         <p class="about-scroll-cue">SCROLL TO DISCOVER</p>
       </article>
 
-      <div class="about-story-panel">
+      <div
+        class="about-story-panel"
+        @pointermove="onStoryPointerMove"
+        @pointerleave="onStoryPointerLeave"
+      >
         <span class="about-story-index">02 / THE STORY</span>
+
+        <!-- Elemen vektor ala GSAP "Animate anything" yang interaktif, bergerak & berputar saat scroll -->
+        <div class="gsap-toys-layer" aria-hidden="true">
+          <svg
+            class="gsap-toy gsap-toy-star"
+            viewBox="0 0 80 80"
+            fill="none"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <path
+              d="M40 4 L47 26 L68 14 L56 35 L76 40 L56 47 L68 68 L47 56 L40 76 L33 56 L12 68 L24 47 L4 40 L24 33 L12 12 L33 24 Z"
+              fill="#53ed91"
+            />
+          </svg>
+
+          <svg
+            class="gsap-toy gsap-toy-ring"
+            viewBox="0 0 84 84"
+            fill="none"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <circle cx="42" cy="42" r="34" stroke="#43c7ff" stroke-width="5" stroke-dasharray="14 8" />
+            <circle cx="42" cy="42" r="14" fill="#43c7ff" />
+          </svg>
+
+          <svg
+            class="gsap-toy gsap-toy-wave"
+            viewBox="0 0 140 52"
+            fill="none"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <path
+              class="gsap-toy-wave-path"
+              d="M6 28 Q 22 6, 38 28 T 70 28 T 102 28 T 134 28"
+              stroke="#ffdc52"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-dasharray="120"
+            />
+          </svg>
+
+          <svg
+            class="gsap-toy gsap-toy-plus"
+            viewBox="0 0 72 72"
+            fill="none"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <rect x="30" y="8" width="12" height="56" rx="6" fill="#ff6678" />
+            <rect x="8" y="30" width="56" height="12" rx="6" fill="#ff6678" />
+          </svg>
+
+          <svg
+            class="gsap-toy gsap-toy-spark"
+            viewBox="0 0 76 76"
+            fill="none"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <path
+              d="M38 4 C40 24, 52 36, 72 38 C52 40, 40 52, 38 72 C36 52, 24 40, 4 38 C24 36, 36 24, 38 4 Z"
+              fill="#c99aff"
+            />
+          </svg>
+
+          <div
+            class="gsap-toy gsap-toy-badge"
+            @pointerenter="onToyInteract"
+            @click="onToyInteract"
+          >
+            <span>{ XI · RPL · 2 }</span>
+          </div>
+        </div>
+
         <p class="about-marquee-track" :aria-label="storyAccessibleText">
           <span
             v-for="(word, index) in storyWords"
@@ -350,6 +578,8 @@ onMounted(() => {
               word.initial ? 'about-word-initial' : '',
               word.highlight !== null ? `about-word-highlight-${word.highlight}` : '',
             ]"
+            @pointerenter="onWordHover"
+            @click="onWordClick(index)"
             >{{ word.text }}</span
           >
         </p>
@@ -675,8 +905,96 @@ onMounted(() => {
   width: max-content;
   margin: 0;
   padding: 0 10vw;
+  perspective: 700px;
   white-space: nowrap;
   will-change: transform;
+}
+
+.gsap-toys-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.gsap-toy {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+.gsap-toy-star {
+  top: 16%;
+  left: 11%;
+  width: clamp(46px, 4.5vw, 68px);
+  height: clamp(46px, 4.5vw, 68px);
+}
+
+.gsap-toy-ring {
+  bottom: 16%;
+  left: 27%;
+  width: clamp(50px, 5vw, 74px);
+  height: clamp(50px, 5vw, 74px);
+}
+
+.gsap-toy-wave {
+  top: 18%;
+  left: 45%;
+  width: clamp(92px, 9vw, 138px);
+  height: auto;
+}
+
+.gsap-toy-plus {
+  bottom: 18%;
+  left: 62%;
+  width: clamp(42px, 4vw, 60px);
+  height: clamp(42px, 4vw, 60px);
+}
+
+.gsap-toy-spark {
+  top: 17%;
+  left: 77%;
+  width: clamp(46px, 4.5vw, 66px);
+  height: clamp(46px, 4.5vw, 66px);
+}
+
+.gsap-toy-badge {
+  bottom: 19%;
+  left: 88%;
+  padding: 0.45rem 0.95rem;
+  border: 2px solid #53ed91;
+  border-radius: 999px;
+  background: rgba(83, 237, 145, 0.12);
+  color: #53ed91;
+  font-family: var(--font-mono);
+  font-size: clamp(0.7rem, 1vw, 0.88rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .gsap-toy-star {
+    top: 4%;
+    left: 6%;
+  }
+  .gsap-toy-ring {
+    top: 6%;
+    right: 8%;
+    bottom: auto;
+    left: auto;
+  }
+  .gsap-toy-wave,
+  .gsap-toy-plus,
+  .gsap-toy-spark {
+    display: none;
+  }
+  .gsap-toy-badge {
+    bottom: 4%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 
 .about-word {
@@ -689,6 +1007,8 @@ onMounted(() => {
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.035em;
+  cursor: pointer;
+  user-select: none;
   transform-origin: center;
   will-change: transform, opacity;
 }

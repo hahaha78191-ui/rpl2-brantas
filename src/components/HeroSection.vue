@@ -84,6 +84,7 @@ onMounted(() => {
         start: 'top top',
         end: 'bottom top',
         scrub: 0.35,
+        fastScrollEnd: true,
       },
     })
 

@@ -59,7 +59,7 @@ const getThumbVars = (student: Student) => {
       <img
         :src="student.photo"
         :alt="student.name"
-        loading="lazy"
+        loading="eager"
         decoding="async"
         class="thumb-img"
       />

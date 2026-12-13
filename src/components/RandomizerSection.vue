@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
-import { animateOnScroll, useGsapContext } from '@/composables/useGsapAnimations'
+import { animateOnScroll, isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 import GroupRandomizerSection from './GroupRandomizerSection.vue'
 import MusicBeatBars from './MusicBeatBars.vue'
 import {
@@ -22,6 +22,7 @@ import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
 import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
 import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
 import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
+import habibHoverPhoto from '@/assets/spesialCard/habib/habibTwoSide.png'
 
 const HabibBlackholeIntro = defineAsyncComponent(() => import('./HabibBlackholeIntro.vue'))
 const ArlanNavalIntro = defineAsyncComponent(() => import('./ArlanNavalIntro.vue'))
@@ -46,7 +47,8 @@ const emit = defineEmits<{ close: [] }>()
 
 type RandomMode = 'student' | 'group'
 const sectionRef = ref<HTMLElement | null>(null)
-const { initGsap } = useGsapContext(() => sectionRef.value)
+const { gsap, initGsap } = useGsapContext(() => sectionRef.value)
+const lowEnd = isLowEndDevice()
 const mode = ref<RandomMode>('student')
 
 // Mode 1: Acak Siswa (Interactive Mystery Box + Tema Portofolio)
@@ -228,6 +230,245 @@ onMounted(() => {
   })
 })
 
+// ===========================================================================
+// Two-Layer Image Liquid Blob Cursor Reveal (Special Card Habib #18)
+// ===========================================================================
+const habibCardFrameRef = ref<HTMLDivElement | null>(null)
+const habibCardCanvasRef = ref<HTMLCanvasElement | null>(null)
+
+interface HabibBlobNode {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  baseR: number
+}
+
+const habibCardBlobs: HabibBlobNode[] = [{ x: 0.5, y: 0.5, vx: 0, vy: 0, baseR: 93 }]
+let habibLiquidTickerActive = false
+let habibLiquidHovering = false
+let habibPointerX = 0.5
+let habibPointerY = 0.5
+let habibRevealStrength = 0
+let habibRevealImg: HTMLImageElement | null = null
+let habibRevealLoaded = false
+let habibOffCanvas: HTMLCanvasElement | null = null
+let habibMainCtx: CanvasRenderingContext2D | null = null
+let habibOffCtx: CanvasRenderingContext2D | null = null
+
+const isHabibCardActive = computed(
+  () => showWinnerModal.value && currentPick.value?.absen === 18,
+)
+
+function loadHabibCardRevealImage() {
+  const src = habibHoverPhoto || currentPick.value?.photo || ''
+  if (!src) {
+    habibRevealImg = null
+    habibRevealLoaded = false
+    return
+  }
+  if (habibRevealImg && habibRevealImg.src === src && habibRevealLoaded) return
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.onload = () => {
+    habibRevealImg = img
+    habibRevealLoaded = true
+  }
+  img.src = src
+}
+
+function updateHabibCardPointerPos(e: PointerEvent) {
+  const frame = habibCardFrameRef.value
+  if (!frame) return
+  const rect = frame.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  habibPointerX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  habibPointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+}
+
+function onHabibCardPointerEnter(e: PointerEvent) {
+  if (!isHabibCardActive.value) return
+  updateHabibCardPointerPos(e)
+  habibLiquidHovering = true
+  for (const b of habibCardBlobs) {
+    b.x = habibPointerX
+    b.y = habibPointerY
+    b.vx = 0
+    b.vy = 0
+  }
+  startHabibLiquidLoop()
+}
+
+function onHabibCardPointerMove(e: PointerEvent) {
+  if (!isHabibCardActive.value) return
+  updateHabibCardPointerPos(e)
+  habibLiquidHovering = true
+  startHabibLiquidLoop()
+}
+
+function onHabibCardPointerLeave() {
+  habibLiquidHovering = false
+}
+
+function renderHabibCardLiquidTick(timeSec: number) {
+  const canvas = habibCardCanvasRef.value
+  const frame = habibCardFrameRef.value
+  if (!canvas || !frame || !isHabibCardActive.value) {
+    stopHabibLiquidLoop()
+    return
+  }
+
+  const rect = frame.getBoundingClientRect()
+  const w = Math.max(1, Math.round(rect.width))
+  const h = Math.max(1, Math.round(rect.height))
+  const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2)
+  const targetW = Math.round(w * dpr)
+  const targetH = Math.round(h * dpr)
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
+    habibMainCtx = null
+  }
+  if (!habibOffCanvas) {
+    habibOffCanvas = document.createElement('canvas')
+    habibOffCtx = null
+  }
+  if (habibOffCanvas.width !== targetW || habibOffCanvas.height !== targetH) {
+    habibOffCanvas.width = targetW
+    habibOffCanvas.height = targetH
+    habibOffCtx = null
+  }
+
+  const ctx = habibMainCtx ?? canvas.getContext('2d')
+  const oCtx = habibOffCtx ?? habibOffCanvas.getContext('2d')
+  if (!ctx || !oCtx) {
+    stopHabibLiquidLoop()
+    return
+  }
+  habibMainCtx = ctx
+  habibOffCtx = oCtx
+
+  const targetStrength = habibLiquidHovering ? 1 : 0
+  habibRevealStrength += (targetStrength - habibRevealStrength) * (habibLiquidHovering ? 0.16 : 0.09)
+
+  for (let i = 0; i < habibCardBlobs.length; i++) {
+    const b = habibCardBlobs[i]
+    if (!b) continue
+    const targetX = i === 0 ? habibPointerX : (habibCardBlobs[i - 1]?.x ?? habibPointerX)
+    const targetY = i === 0 ? habibPointerY : (habibCardBlobs[i - 1]?.y ?? habibPointerY)
+    const follow = i === 0 ? 0.26 : Math.max(0.11, 0.23 - i * 0.022)
+    const nx = b.x + (targetX - b.x) * follow
+    const ny = b.y + (targetY - b.y) * follow
+    b.vx = nx - b.x
+    b.vy = ny - b.y
+    b.x = nx
+    b.y = ny
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, targetW, targetH)
+
+  if (
+    habibRevealStrength > 0.01 &&
+    habibRevealImg &&
+    habibRevealLoaded &&
+    habibRevealImg.naturalWidth > 0
+  ) {
+    oCtx.setTransform(1, 0, 0, 1, 0, 0)
+    oCtx.globalCompositeOperation = 'source-over'
+    oCtx.clearRect(0, 0, targetW, targetH)
+    oCtx.scale(dpr, dpr)
+
+    const imgRatio = habibRevealImg.naturalWidth / habibRevealImg.naturalHeight
+    const boxRatio = w / h
+    let drawW = w
+    let drawH = h
+    if (imgRatio > boxRatio) {
+      drawH = h
+      drawW = h * imgRatio
+    } else {
+      drawW = w
+      drawH = w / imgRatio
+    }
+    const drawX = (w - drawW) * 0.5
+    const drawY = 0
+
+    oCtx.drawImage(habibRevealImg, drawX, drawY, drawW, drawH)
+
+    oCtx.globalCompositeOperation = 'destination-in'
+    for (let i = 0; i < habibCardBlobs.length; i++) {
+      const b = habibCardBlobs[i]
+      if (!b) continue
+      const cx = b.x * w
+      const cy = b.y * h
+      const wobble = 1 + 0.11 * Math.sin(timeSec * 5.5 + i * 1.45)
+      const speedStretch = 1 + Math.min(0.28, Math.hypot(b.vx, b.vy) * 4.5)
+      const r = b.baseR * wobble * speedStretch * habibRevealStrength
+      if (r <= 1) continue
+
+      const grad = oCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r)
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)')
+      grad.addColorStop(0.42, 'rgba(255, 255, 255, 0.88)')
+      grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.34)')
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+
+      oCtx.fillStyle = grad
+      oCtx.beginPath()
+      oCtx.arc(cx, cy, r, 0, Math.PI * 2)
+      oCtx.fill()
+    }
+    oCtx.globalCompositeOperation = 'source-over'
+
+    ctx.drawImage(habibOffCanvas, 0, 0)
+  }
+
+  if (!habibLiquidHovering && habibRevealStrength <= 0.01) {
+    stopHabibLiquidLoop()
+  }
+}
+
+function startHabibLiquidLoop() {
+  if (!habibLiquidTickerActive && isHabibCardActive.value) {
+    habibLiquidTickerActive = true
+    gsap.ticker.add(renderHabibCardLiquidTick)
+  }
+}
+
+function stopHabibLiquidLoop() {
+  if (habibLiquidTickerActive) {
+    gsap.ticker.remove(renderHabibCardLiquidTick)
+    habibLiquidTickerActive = false
+  }
+  habibLiquidHovering = false
+  habibRevealStrength = 0
+}
+
+function releaseHabibLiquidBuffers() {
+  if (habibOffCanvas) {
+    habibOffCanvas.width = 0
+    habibOffCanvas.height = 0
+    habibOffCanvas = null
+  }
+  habibOffCtx = null
+  habibMainCtx = null
+  if (habibCardCanvasRef.value) {
+    habibCardCanvasRef.value.width = 0
+    habibCardCanvasRef.value.height = 0
+  }
+}
+
+watch(isHabibCardActive, (active) => {
+  stopHabibLiquidLoop()
+  if (active) {
+    loadHabibCardRevealImage()
+  } else {
+    habibRevealImg = null
+    habibRevealLoaded = false
+    releaseHabibLiquidBuffers()
+  }
+})
+
 watch(showWinnerModal, (open) => {
   if (typeof document !== 'undefined') {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -238,6 +479,8 @@ onUnmounted(() => {
   clearSpinTimers()
   stopSpecialBacksound()
   stopCardMusic()
+  stopHabibLiquidLoop()
+  releaseHabibLiquidBuffers()
   if (typeof document !== 'undefined') {
     document.body.style.overflow = ''
   }
@@ -536,6 +779,7 @@ onUnmounted(() => {
               'has-raihaan-card': currentPick.absen === 32,
               'has-ahmad-racing': currentPick.absen === 2,
               'has-anandita-moon': currentPick.absen === 5,
+              'has-habib-card': currentPick.absen === 18,
             },
           ]"
           :style="winnerThemeVars"
@@ -671,9 +915,41 @@ onUnmounted(() => {
               <img :src="nahidaFists" alt="" class="nikko-orn nikko-orn-fists" />
             </div>
           </template>
+          <!-- Ornamen Langit Malam, Konstelasi V & Siluet Kota Khusus Habib (#18) -->
+          <template v-if="currentPick.absen === 18">
+            <div class="habib-card-ornaments" aria-hidden="true">
+              <svg class="hc-sky-svg" viewBox="0 0 760 540" preserveAspectRatio="xMidYMid slice" fill="none">
+                <g fill="#F8FAFC" opacity="0.65">
+                  <circle cx="72" cy="58" r="1.4" />
+                  <circle cx="154" cy="112" r="1.1" fill="#CFE5FF" />
+                  <circle cx="235" cy="46" r="1.7" fill="#FDE68A" />
+                  <circle cx="530" cy="52" r="1.5" fill="#CFE5FF" />
+                  <circle cx="624" cy="98" r="1.3" />
+                  <circle cx="690" cy="64" r="1.8" fill="#FDE68A" />
+                  <circle cx="110" cy="210" r="1.2" />
+                  <circle cx="660" cy="220" r="1.2" fill="#FFE7C4" />
+                </g>
+                <g opacity="0.45">
+                  <path d="M295 44 L336 68 L380 112 L424 68 L465 44" stroke="#93C5FD" stroke-width="1.3" />
+                  <circle cx="295" cy="44" r="2.2" fill="#E0F2FE" />
+                  <circle cx="336" cy="68" r="2" fill="#E0F2FE" />
+                  <circle cx="380" cy="112" r="2.6" fill="#FDE68A" />
+                  <circle cx="424" cy="68" r="2" fill="#E0F2FE" />
+                  <circle cx="465" cy="44" r="2.2" fill="#E0F2FE" />
+                </g>
+                <g fill="#0A101E" opacity="0.55">
+                  <rect x="0" y="425" width="76" height="115" />
+                  <rect x="86" y="450" width="68" height="90" />
+                  <rect x="604" y="446" width="72" height="94" />
+                  <rect x="684" y="420" width="76" height="120" />
+                </g>
+              </svg>
+            </div>
+          </template>
+
           <!-- Efek Dekorasi Tema Portofolio Siswa -->
           <div class="winner-decor-layer" aria-hidden="true">
-            <template v-if="winnerDecor === 'cosmic'">
+            <template v-if="winnerDecor === 'cosmic' && currentPick.absen !== 18">
               <span class="w-orb w-orb-1"></span>
               <span class="w-orb w-orb-2"></span>
             </template>
@@ -743,6 +1019,80 @@ onUnmounted(() => {
             </div>
 
             <div class="raihaan-details">
+              <div class="winner-pills-row">
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
+                <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
+                  SPECIAL PORTFOLIO
+                </span>
+              </div>
+              <span class="winner-absen-tag">
+                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} ·
+                {{ currentPick.nickname }}
+              </span>
+              <h2 class="winner-fullname">{{ currentPick.name }}</h2>
+              <p class="winner-role-line">{{ currentPick.role }}</p>
+
+              <p v-if="currentPick.theme?.signature" class="winner-signature">
+                “{{ currentPick.theme.signature }}”
+              </p>
+
+              <div v-if="currentPick.theme?.tags?.length" class="winner-tags">
+                <span v-for="tag in currentPick.theme.tags" :key="tag" class="winner-tag-chip">
+                  {{ tag }}
+                </span>
+              </div>
+
+              <div class="winner-modal-actions">
+                <button
+                  type="button"
+                  class="winner-btn-primary"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
+                >
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
+                </button>
+                <a
+                  v-if="currentPick.portfolio"
+                  :href="currentPick.portfolio"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="winner-btn-secondary"
+                >
+                  Lihat Portofolio
+                </a>
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layout Khusus Habib (#18): Gambar di Tengah + Two Images Mouse Follower Mask Reveal -->
+          <div v-else-if="currentPick.absen === 18" class="habib-center-layout">
+            <div
+              ref="habibCardFrameRef"
+              class="habib-card-portrait-frame"
+              @pointerenter="onHabibCardPointerEnter"
+              @pointerdown="onHabibCardPointerEnter"
+              @pointermove="onHabibCardPointerMove"
+              @pointerleave="onHabibCardPointerLeave"
+            >
+              <img
+                :src="currentPick.photo"
+                :alt="currentPick.name"
+                decoding="async"
+                class="winner-portrait-img"
+              />
+              <canvas
+                ref="habibCardCanvasRef"
+                class="habib-card-liquid-canvas"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div class="habib-card-details">
               <div class="winner-pills-row">
                 <span class="winner-congrats-pill">
                   {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
@@ -3373,5 +3723,145 @@ onUnmounted(() => {
     opacity: 0.85;
     transform: scale(1.15);
   }
+}
+
+/* Tema & Layout Khusus Habib (#18): Lupin Red Night Sky + Centered Two-Image Reveal */
+.winner-modal-card.has-habib-card {
+  --w-bg: #040712;
+  --w-surface: #0b132b;
+  --w-text: #f1f5f9;
+  --w-muted: #94a3b8;
+  --w-accent: #dc2626;
+  --w-accent-text: #ffffff;
+  --w-border: rgba(239, 68, 68, 0.52);
+  --w-ghost: rgba(220, 38, 38, 0.16);
+  width: min(620px, 100%);
+  padding: clamp(1.35rem, 3vw, 2rem);
+  background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%) !important;
+  border: 2px solid #991b1b !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(239, 35, 35, 0.35);
+}
+
+.winner-modal-card.has-habib-card .winner-close-btn {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(11, 19, 43, 0.85);
+  color: #f1f5f9;
+}
+
+.winner-modal-card.has-habib-card .winner-close-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.habib-card-ornaments {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.hc-sky-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.habib-center-layout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.1rem;
+}
+
+.habib-card-portrait-frame {
+  position: relative;
+  width: clamp(190px, 42vw, 245px);
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(239, 68, 68, 0.65);
+  background: #040712;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    0 0 0 4px rgba(153, 27, 27, 0.22);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.habib-card-portrait-frame .winner-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.habib-card-liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.habib-card-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.habib-center-layout .winner-pills-row,
+.habib-center-layout .winner-tags,
+.habib-center-layout .winner-modal-actions {
+  justify-content: center;
+}
+
+.winner-modal-card.has-habib-card .winner-congrats-pill {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.winner-modal-card.has-habib-card .winner-special-pill {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde047;
+}
+
+.winner-modal-card.has-habib-card .winner-absen-tag {
+  color: #f87171;
+}
+
+.winner-modal-card.has-habib-card .winner-tag-chip {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(11, 19, 43, 0.72);
+  color: #e2e8f0;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-primary {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-primary:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-secondary {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(11, 19, 43, 0.75);
+  color: #f1f5f9;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-secondary:hover {
+  background: rgba(220, 38, 38, 0.22);
 }
 </style>

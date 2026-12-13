@@ -854,7 +854,7 @@ onBeforeUnmount(() => {
                         v-if="shouldLoadPhoto(student.id)"
                         :src="student.photo"
                         :alt="student.name"
-                        loading="lazy"
+                        loading="eager"
                         decoding="async"
                       />
                       <span class="student-card-name">{{ student.name }}</span>

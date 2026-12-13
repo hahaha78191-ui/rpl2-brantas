@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
-import { useGsapContext } from '@/composables/useGsapAnimations'
+import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
+import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 import MemberThumbStrip from './MemberThumbStrip.vue'
 import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
 import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
@@ -35,6 +36,8 @@ const habibSceneRef = ref<SVGSVGElement | null>(null)
 const habibPlanePaused = ref(false)
 const currentIndex = ref(0)
 const { gsap, ScrollTrigger, initGsap } = useGsapContext(() => membersRef.value)
+gsap.registerPlugin(MotionPathPlugin)
+const lowEnd = isLowEndDevice()
 
 let pinTrigger: ScrollTrigger | null = null
 
@@ -48,17 +51,107 @@ const currentStudent = computed(() => students[currentIndex.value] ?? students[0
 const isHabibTheme = computed(() => currentStudent.value?.absen === 18)
 const activeDecor = computed(() => currentStudent.value?.theme?.decor ?? 'minimal')
 
-watch(isHabibTheme, (active) => {
-  if (!active) habibPlanePaused.value = false
+let habibBgCtx: gsap.Context | null = null
+let habibPlaneTl: gsap.core.Timeline | null = null
+
+const initHabibSceneAnimations = () => {
+  habibBgCtx?.revert()
+  habibBgCtx = null
+  habibPlaneTl = null
+
+  const scene = habibSceneRef.value
+  if (!scene || !isHabibTheme.value) return
+  if (typeof window !== 'undefined' && window.innerWidth <= 900) return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
+  habibBgCtx = gsap.context(() => {
+    const plane = scene.querySelector('.habib-orbit-plane')
+    const orbitPath = scene.querySelector('#habib-plane-orbit-path') as SVGPathElement | null
+    const dial = scene.querySelector('.habib-plane-dial')
+    const beacon = scene.querySelector('.habib-tower-beacon')
+
+    habibPlaneTl = gsap.timeline({
+      repeat: -1,
+      paused: habibPlanePaused.value || Boolean(detailStudent.value || specialStudent.value),
+    })
+
+    if (plane && orbitPath) {
+      habibPlaneTl.to(
+        plane,
+        {
+          motionPath: {
+            path: orbitPath,
+            align: orbitPath,
+            alignOrigin: [0.5, 0.5],
+            autoRotate: true,
+          },
+          duration: 24,
+          ease: 'none',
+        },
+        0,
+      )
+    }
+
+    if (dial) {
+      habibPlaneTl.to(
+        dial,
+        {
+          rotation: 360,
+          transformOrigin: '0px 0px',
+          duration: 6,
+          repeat: 3,
+          ease: 'none',
+        },
+        0,
+      )
+    }
+
+    if (beacon) {
+      gsap.fromTo(
+        beacon,
+        { opacity: 0.35 },
+        {
+          opacity: 1,
+          duration: 0.7,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        },
+      )
+    }
+  }, scene)
+}
+
+watch(
+  isHabibTheme,
+  async (active) => {
+    if (!active) {
+      habibPlanePaused.value = false
+      habibBgCtx?.revert()
+      habibBgCtx = null
+      habibPlaneTl = null
+      return
+    }
+    await nextTick()
+    initHabibSceneAnimations()
+  },
+  { immediate: true },
+)
+
+watch([detailStudent, specialStudent], ([detail, special]) => {
+  if (!habibPlaneTl) return
+  if (detail || special) {
+    habibPlaneTl.pause()
+  } else if (!habibPlanePaused.value) {
+    habibPlaneTl.play()
+  }
 })
 
 const toggleHabibPlane = () => {
-  const scene = habibSceneRef.value
-  if (!scene) return
-
-  if (habibPlanePaused.value) scene.unpauseAnimations()
-  else scene.pauseAnimations()
   habibPlanePaused.value = !habibPlanePaused.value
+  if (!habibPlaneTl) return
+  if (habibPlanePaused.value) habibPlaneTl.pause()
+  else if (!detailStudent.value && !specialStudent.value) habibPlaneTl.play()
 }
 
 // ===========================================================================
@@ -84,7 +177,7 @@ const blobs: BlobNode[] = Array.from({ length: BLOB_COUNT }, (_, i) => ({
   baseR: (i === 0 ? 78 : Math.max(128, 100 - i * 8)) + 15,
 }))
 
-let liquidRafId = 0
+let liquidTickerActive = false
 let liquidHovering = false
 let liquidPointerX = 0.5
 let liquidPointerY = 0.5
@@ -92,6 +185,8 @@ let liquidRevealStrength = 0
 let revealImg: HTMLImageElement | null = null
 let revealImgLoaded = false
 let offscreenCanvas: HTMLCanvasElement | null = null
+let liquidCtx: CanvasRenderingContext2D | null = null
+let offCtx: CanvasRenderingContext2D | null = null
 
 function loadHabibRevealImage() {
   const student = currentStudent.value as (Student & { hoverPhoto?: string }) | undefined
@@ -144,39 +239,44 @@ function updateHabibPointerPos(e: PointerEvent) {
   liquidPointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
 }
 
-function renderLiquidFrame(now: number) {
+function renderLiquidTick(timeSec: number) {
   const canvas = habibLiquidCanvasRef.value
   const frame = habibPortraitFrameRef.value
   if (!canvas || !frame || !isHabibTheme.value) {
-    liquidRafId = 0
+    stopLiquidLoop()
     return
   }
 
   const rect = frame.getBoundingClientRect()
   const w = Math.max(1, Math.round(rect.width))
   const h = Math.max(1, Math.round(rect.height))
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2)
   const targetW = Math.round(w * dpr)
   const targetH = Math.round(h * dpr)
 
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW
     canvas.height = targetH
+    liquidCtx = null
   }
   if (!offscreenCanvas) {
     offscreenCanvas = document.createElement('canvas')
+    offCtx = null
   }
   if (offscreenCanvas.width !== targetW || offscreenCanvas.height !== targetH) {
     offscreenCanvas.width = targetW
     offscreenCanvas.height = targetH
+    offCtx = null
   }
 
-  const ctx = canvas.getContext('2d')
-  const offCtx = offscreenCanvas.getContext('2d')
-  if (!ctx || !offCtx) {
-    liquidRafId = 0
+  const ctx = liquidCtx ?? canvas.getContext('2d')
+  const oCtx = offCtx ?? offscreenCanvas.getContext('2d')
+  if (!ctx || !oCtx) {
+    stopLiquidLoop()
     return
   }
+  liquidCtx = ctx
+  offCtx = oCtx
 
   // Smooth fade in / fade out reveal mask
   const targetStrength = liquidHovering ? 1 : 0
@@ -202,10 +302,10 @@ function renderLiquidFrame(now: number) {
   ctx.clearRect(0, 0, targetW, targetH)
 
   if (liquidRevealStrength > 0.01 && revealImg && revealImgLoaded && revealImg.naturalWidth > 0) {
-    offCtx.setTransform(1, 0, 0, 1, 0, 0)
-    offCtx.globalCompositeOperation = 'source-over'
-    offCtx.clearRect(0, 0, targetW, targetH)
-    offCtx.scale(dpr, dpr)
+    oCtx.setTransform(1, 0, 0, 1, 0, 0)
+    oCtx.globalCompositeOperation = 'source-over'
+    oCtx.clearRect(0, 0, targetW, targetH)
+    oCtx.scale(dpr, dpr)
 
     // Hitung ukuran object-fit: contain; object-position: center bottom agar presisi 100% dengan <img>
     const imgRatio = revealImg.naturalWidth / revealImg.naturalHeight
@@ -225,71 +325,84 @@ function renderLiquidFrame(now: number) {
     // Jika memakai foto yang sama (belum isi foto ke-2), beri nuansa Phantom Lupin Red kontras tinggi
     const student = currentStudent.value as (Student & { hoverPhoto?: string }) | undefined
     const hasCustomSecondImg = Boolean(habibHoverPhoto || student?.hoverPhoto)
-    if (!hasCustomSecondImg) {
-      offCtx.filter = 'contrast(1.22) saturate(1.45) brightness(1.08) hue-rotate(-6deg)'
+    if (!hasCustomSecondImg && !lowEnd) {
+      oCtx.filter = 'contrast(1.22) saturate(1.45) brightness(1.08) hue-rotate(-6deg)'
     } else {
-      offCtx.filter = 'none'
+      oCtx.filter = 'none'
     }
-    offCtx.drawImage(revealImg, drawX, drawY, drawW, drawH)
-    offCtx.filter = 'none'
+    oCtx.drawImage(revealImg, drawX, drawY, drawW, drawH)
+    oCtx.filter = 'none'
 
     // Tint merah halus jika belum memakai file gambar kedua terpisah
     if (!hasCustomSecondImg) {
-      offCtx.globalCompositeOperation = 'source-atop'
-      const tintGrad = offCtx.createLinearGradient(0, 0, w, h)
+      oCtx.globalCompositeOperation = 'source-atop'
+      const tintGrad = oCtx.createLinearGradient(0, 0, w, h)
       tintGrad.addColorStop(0, 'rgba(220, 38, 38, 0.24)')
       tintGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.10)')
       tintGrad.addColorStop(1, 'rgba(185, 28, 28, 0.30)')
-      offCtx.fillStyle = tintGrad
-      offCtx.fillRect(0, 0, w, h)
+      oCtx.fillStyle = tintGrad
+      oCtx.fillRect(0, 0, w, h)
     }
 
     // Potong dengan Liquid Blob Mask bertepi lembut (Soft Feathered Edges)
-    offCtx.globalCompositeOperation = 'destination-in'
+    oCtx.globalCompositeOperation = 'destination-in'
     for (let i = 0; i < blobs.length; i++) {
       const b = blobs[i]
       if (!b) continue
       const cx = b.x * w
       const cy = b.y * h
-      const wobble = 1 + 0.11 * Math.sin(now * 0.0055 + i * 1.45)
+      const wobble = 1 + 0.11 * Math.sin(timeSec * 5.5 + i * 1.45)
       const speedStretch = 1 + Math.min(0.28, Math.hypot(b.vx, b.vy) * 4.5)
       const r = b.baseR * wobble * speedStretch * liquidRevealStrength
 
       if (r <= 1) continue
 
-      const grad = offCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r)
+      const grad = oCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r)
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)')
       grad.addColorStop(0.42, 'rgba(255, 255, 255, 0.88)')
       grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.34)')
       grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
 
-      offCtx.fillStyle = grad
-      offCtx.beginPath()
-      offCtx.arc(cx, cy, r, 0, Math.PI * 2)
-      offCtx.fill()
+      oCtx.fillStyle = grad
+      oCtx.beginPath()
+      oCtx.arc(cx, cy, r, 0, Math.PI * 2)
+      oCtx.fill()
     }
-    offCtx.globalCompositeOperation = 'source-over'
+    oCtx.globalCompositeOperation = 'source-over'
 
     ctx.drawImage(offscreenCanvas, 0, 0)
   }
 
-  if (liquidHovering || liquidRevealStrength > 0.01) {
-    liquidRafId = requestAnimationFrame(renderLiquidFrame)
-  } else {
-    liquidRafId = 0
+  if (!liquidHovering && liquidRevealStrength <= 0.01) {
+    stopLiquidLoop()
   }
 }
 
 function startLiquidLoop() {
-  if (!liquidRafId && isHabibTheme.value) {
-    liquidRafId = requestAnimationFrame(renderLiquidFrame)
+  if (!liquidTickerActive && isHabibTheme.value) {
+    liquidTickerActive = true
+    gsap.ticker.add(renderLiquidTick)
+  }
+}
+
+function releaseLiquidBuffers() {
+  if (offscreenCanvas) {
+    offscreenCanvas.width = 0
+    offscreenCanvas.height = 0
+    offscreenCanvas = null
+  }
+  offCtx = null
+  liquidCtx = null
+  if (habibLiquidCanvasRef.value) {
+    habibLiquidCanvasRef.value.width = 0
+    habibLiquidCanvasRef.value.height = 0
   }
 }
 
 function stopLiquidLoop() {
-  if (liquidRafId) {
-    cancelAnimationFrame(liquidRafId)
-    liquidRafId = 0
+  if (liquidTickerActive) {
+    gsap.ticker.remove(renderLiquidTick)
+    liquidTickerActive = false
   }
   liquidHovering = false
   liquidRevealStrength = 0
@@ -304,6 +417,7 @@ watch(
     } else {
       revealImg = null
       revealImgLoaded = false
+      releaseLiquidBuffers()
     }
   },
   { immediate: true },
@@ -472,6 +586,10 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
   stopLiquidLoop()
+  releaseLiquidBuffers()
+  habibBgCtx?.revert()
+  habibBgCtx = null
+  habibPlaneTl = null
   pinTrigger = null
   if (detailStudent.value) document.body.style.overflow = ''
 })
@@ -633,9 +751,6 @@ onUnmounted(() => {
 
         <!-- Pesawat Red Dial Fighter (Top-Hat + Dial + Kokpit Cyan + Tapered Ribbon Trail) -->
         <g class="habib-orbit-plane">
-          <animateMotion dur="24s" repeatCount="indefinite" rotate="auto">
-            <mpath href="#habib-plane-orbit-path" />
-          </animateMotion>
           <g transform="scale(0.86)">
             <!-- Jejak Tapered Ribbon Merah-Emas di belakang pesawat -->
             <path d="M-64 -6 L-190 -2 L-190 2 L-64 7 Z" fill="url(#habibRibbonGrad)" />
@@ -890,7 +1005,7 @@ onUnmounted(() => {
                   <img
                     :src="proj.image ?? currentStudent.photo"
                     :alt="proj.title"
-                    loading="lazy"
+                    loading="eager"
                     class="proj-thumb-bg"
                   />
                   <span class="proj-thumb-num">{{ String(pIdx + 1).padStart(2, '0') }}</span>
@@ -1025,7 +1140,7 @@ onUnmounted(() => {
             ✦
           </span>
           <span class="mobile-photo-box">
-            <img :src="student.photo" :alt="student.name" loading="lazy" class="mobile-photo" />
+            <img :src="student.photo" :alt="student.name" loading="eager" class="mobile-photo" />
           </span>
           <span class="mobile-member-name">{{ student.name }}</span>
         </button>
@@ -1398,39 +1513,6 @@ onUnmounted(() => {
 .members-fullscreen.theme-habib .portfolio-btn:hover {
   background: #dc2626;
   color: #ffffff;
-}
-
-/* Animasi SVG Khusus Habib */
-.habib-tower-beacon {
-  animation: habibBeaconBlink 1.4s ease-in-out infinite;
-}
-
-.habib-plane-dial {
-  animation: habibDialSpin 6s linear infinite;
-}
-
-.habib-animation-bg.is-paused .habib-tower-beacon,
-.habib-animation-bg.is-paused .habib-plane-dial {
-  animation-play-state: paused;
-}
-
-@keyframes habibBeaconBlink {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes habibDialSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Canvas Two-Layer Liquid Blob Reveal */

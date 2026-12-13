@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 import redIntroAudio from "@/assets/spesialCard/habib/red'.mp3"
 import zeroOneAudio from '@/assets/spesialCard/habib/zeroOne.mp3'
 
@@ -29,6 +30,8 @@ const stageRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const audioNeedsGesture = ref(false)
 const audioError = ref('')
+const { gsap, initGsap } = useGsapContext(() => stageRef.value)
+const lowEnd = isLowEndDevice()
 
 // Pengaturan timing ketukan 0-1-0-1 (ubah SEQ_STEP jika perlu menyesuaikan durasi audio)
 const SEQ_START = 4.30
@@ -293,19 +296,42 @@ function getPlaneWaypoints(layout: LayoutMetrics): HermiteWaypoint[] {
   ]
 }
 
-function getCameraState(t: number, layout: LayoutMetrics) {
+const BEATS: DialBeatPayload[] = [
+  { index: 0, digit: '0', label: 'Zero', time: SEQ_START },
+  { index: 1, digit: '1', label: 'One', time: SEQ_START + SEQ_STEP },
+  { index: 2, digit: '0', label: 'Zero', time: SEQ_START + SEQ_STEP * 2 },
+  { index: 3, digit: '1', label: 'One', time: SEQ_START + SEQ_STEP * 3 },
+]
+
+const STEP_BEATS: Array<{
+  digit: '0' | '1'
+  start: number
+  end: number
+  hasRing: boolean
+  hasSparkle: boolean
+}> = [
+  { digit: '0', start: SEQ_START, end: SEQ_START + SEQ_STEP, hasRing: true, hasSparkle: false },
+  { digit: '1', start: SEQ_START + SEQ_STEP, end: SEQ_START + SEQ_STEP * 2, hasRing: false, hasSparkle: false },
+  { digit: '0', start: SEQ_START + SEQ_STEP * 2, end: SEQ_START + SEQ_STEP * 3, hasRing: false, hasSparkle: true },
+  { digit: '1', start: SEQ_START + SEQ_STEP * 3, end: THROW_START + 0.02, hasRing: false, hasSparkle: false },
+]
+
+function getCameraFrames(layout: LayoutMetrics): HermiteWaypoint[] {
   const { rx, ry, hoverPos } = layout
-  const camFrames: HermiteWaypoint[] = [
+  return [
     { t: 0.0, x: -340 * rx, y: 12 * ry, z: 1.82, w: -0.035 },
     { t: 0.9, x: -35 * rx, y: -8 * ry, z: 1.62, w: -0.015 },
     { t: 1.75, x: 325 * rx, y: 14 * ry, z: 1.48, w: 0.03 },
     { t: 2.38, x: 125 * rx, y: -100 * ry, z: 1.25, w: 0.018 },
-    { t: 2.95, x: -55 * rx, y: -42 * ry, z: 1.18, w: 0.005 },
-    { t: 3.35, x: hoverPos.x, y: hoverPos.y + 12 * ry, z: 1.12, w: 0.0 },
-    { t: SEQ_START, x: hoverPos.x, y: hoverPos.y + 10 * ry, z: 1.16, w: 0.0 },
-    { t: THROW_START, x: hoverPos.x, y: hoverPos.y + 8 * ry, z: 1.18, w: 0.0 },
+    { t: 2.95, x: -55 * rx, y: -42 * ry, z: 1.32, w: 0.005 },
+    { t: 3.35, x: hoverPos.x, y: hoverPos.y - 6 * ry, z: 1.85, w: 0.0 },
+    { t: SEQ_START, x: hoverPos.x, y: hoverPos.y - 8 * ry, z: 1.72, w: 0.0 },
+    { t: THROW_START, x: hoverPos.x, y: hoverPos.y - 8 * ry, z: 1.78, w: 0.0 },
     { t: DURATION_SEC, x: 0, y: 0, z: 1.0, w: 0.0 },
   ]
+}
+
+function getCameraState(t: number, camFrames: HermiteWaypoint[]) {
   const sampled = sampleHermite(camFrames, t)
   return { x: sampled.x, y: sampled.y, zoom: sampled.z, roll: sampled.w }
 }
@@ -378,43 +404,53 @@ function drawStarSparkle(
   ctx.restore()
 }
 
+const ribbonLeftBuf: Array<{ x: number; y: number }> = Array.from({ length: 24 }, () => ({ x: 0, y: 0 }))
+const ribbonRightBuf: Array<{ x: number; y: number }> = Array.from({ length: 24 }, () => ({ x: 0, y: 0 }))
+
 function drawTaperedRibbon(
   ctx: CanvasRenderingContext2D,
   pts: Array<{ x: number; y: number }>,
+  ptCount: number,
   baseHalfWidth: number,
   fillStyle: string | CanvasGradient,
 ) {
-  if (pts.length < 2) return
-  const leftSide: Array<{ x: number; y: number }> = []
-  const rightSide: Array<{ x: number; y: number }> = []
+  if (ptCount < 2) return
 
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < ptCount; i++) {
     const pt = pts[i]
     const pPrev = pts[Math.max(0, i - 1)]
-    const pNext = pts[Math.min(pts.length - 1, i + 1)]
+    const pNext = pts[Math.min(ptCount - 1, i + 1)]
     if (!pt || !pPrev || !pNext) continue
     const dx = pNext.x - pPrev.x
     const dy = pNext.y - pPrev.y
     const len = Math.max(Math.hypot(dx, dy), 1e-4)
     const nx = -dy / len
     const ny = dx / len
-    const frac = i / (pts.length - 1)
+    const frac = i / (ptCount - 1)
     const hw = baseHalfWidth * Math.pow(1 - frac, 1.35)
-    leftSide.push({ x: pt.x + nx * hw, y: pt.y + ny * hw })
-    rightSide.push({ x: pt.x - nx * hw, y: pt.y - ny * hw })
+    const left = ribbonLeftBuf[i]
+    const right = ribbonRightBuf[i]
+    if (left) {
+      left.x = pt.x + nx * hw
+      left.y = pt.y + ny * hw
+    }
+    if (right) {
+      right.x = pt.x - nx * hw
+      right.y = pt.y - ny * hw
+    }
   }
 
-  const head = leftSide[0]
+  const head = ribbonLeftBuf[0]
   if (!head) return
   ctx.fillStyle = fillStyle
   ctx.beginPath()
   ctx.moveTo(head.x, head.y)
-  for (let i = 1; i < leftSide.length; i++) {
-    const p = leftSide[i]
+  for (let i = 1; i < ptCount; i++) {
+    const p = ribbonLeftBuf[i]
     if (p) ctx.lineTo(p.x, p.y)
   }
-  for (let i = rightSide.length - 1; i >= 0; i--) {
-    const p = rightSide[i]
+  for (let i = ptCount - 1; i >= 0; i--) {
+    const p = ribbonRightBuf[i]
     if (p) ctx.lineTo(p.x, p.y)
   }
   ctx.closePath()
@@ -428,18 +464,18 @@ function drawSkyAndConstellation(
   t: number,
   cam: { x: number; y: number; zoom: number; roll: number },
   layout: LayoutMetrics,
+  skyGrad: CanvasGradient,
 ) {
-  const bg = ctx.createLinearGradient(0, 0, 0, viewH)
-  bg.addColorStop(0, '#040712')
-  bg.addColorStop(0.6, '#0B132B')
-  bg.addColorStop(1, '#162244')
-  ctx.fillStyle = bg
+  ctx.fillStyle = skyGrad
   ctx.fillRect(0, 0, viewW, viewH)
 
   const openReveal = easeOutCubic(clamp(t / 0.38, 0, 1))
   const { worldScale } = layout
+  const starStep = lowEnd ? 2 : 1
 
-  for (const s of stars) {
+  for (let i = 0; i < stars.length; i += starStep) {
+    const s = stars[i]
+    if (!s) continue
     const pFactor = s.layer === 0 ? 0.16 : 0.34
     const zoomFactor = lerp(1.0, cam.zoom, pFactor)
     const sx = viewW * 0.5 + (s.x - cam.x * pFactor) * worldScale * zoomFactor
@@ -449,7 +485,7 @@ function drawSkyAndConstellation(
     const twinkle = 0.72 + 0.28 * Math.sin(t * s.twinkleSpeed + s.twinklePhase)
     const alpha = s.baseAlpha * twinkle * openReveal
 
-    if (s.isSparkle) {
+    if (s.isSparkle && !lowEnd) {
       drawStarSparkle(ctx, sx, sy, s.size * 2.1, s.color, alpha)
     } else {
       ctx.globalAlpha = alpha
@@ -804,24 +840,11 @@ function drawZeroOneSingleStep(
   planeY: number,
   t: number,
 ) {
-  const beats: Array<{
-    digit: '0' | '1'
-    start: number
-    end: number
-    hasRing: boolean
-    hasSparkle: boolean
-  }> = [
-    { digit: '0', start: SEQ_START, end: SEQ_START + SEQ_STEP, hasRing: true, hasSparkle: false },
-    { digit: '1', start: SEQ_START + SEQ_STEP, end: SEQ_START + SEQ_STEP * 2, hasRing: false, hasSparkle: false },
-    { digit: '0', start: SEQ_START + SEQ_STEP * 2, end: SEQ_START + SEQ_STEP * 3, hasRing: false, hasSparkle: true },
-    { digit: '1', start: SEQ_START + SEQ_STEP * 3, end: THROW_START + 0.02, hasRing: false, hasSparkle: false },
-  ]
-
   // Tepat di atas topi pesawat (-12 adalah posisi sumbu X topi)
   const bx = planeX - 12
   const by = planeY - 82
 
-  for (const b of beats) {
+  for (const b of STEP_BEATS) {
     if (t < b.start || t >= b.end) continue
 
     const dur = b.end - b.start
@@ -855,9 +878,14 @@ function drawZeroOneSingleStep(
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
 
-    // Glow merah tipis agar border tetap kontras di atas langit malam
-    ctx.shadowColor = 'rgba(239, 35, 35, 0.9)'
-    ctx.shadowBlur = 10
+    if (lowEnd) {
+      ctx.lineWidth = 7.5
+      ctx.strokeStyle = 'rgba(239, 35, 35, 0.32)'
+      ctx.strokeText(b.digit, 0, 0)
+    } else {
+      ctx.shadowColor = 'rgba(239, 35, 35, 0.9)'
+      ctx.shadowBlur = 10
+    }
 
     // Hanya border/outline warna merah (tanpa fill padat)
     ctx.lineWidth = 3.2
@@ -1059,11 +1087,12 @@ function drawSpeedLines2D(
   const cx = viewW * 0.5
   const cy = viewH * 0.5
   const maxR = Math.hypot(cx, cy)
+  const count = lowEnd ? 14 : 24
 
   ctx.save()
   ctx.globalAlpha = intensity * 0.72
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 + Math.sin(t * 20 + i) * 0.03
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + Math.sin(t * 20 + i) * 0.03
     const inner = maxR * (0.28 + ((i * 7) % 5) * 0.05)
     const outer = maxR * 1.15
     ctx.strokeStyle = i % 3 === 0 ? '#FDE047' : i % 2 === 0 ? '#EF4444' : '#FFFFFF'
@@ -1077,10 +1106,8 @@ function drawSpeedLines2D(
 }
 
 // ---------------------------------------------------------------------------
-// Main Frame Loop & Lifecycle
+// Main Frame Loop & Lifecycle (GSAP-driven)
 // ---------------------------------------------------------------------------
-let rafId = 0
-let startTime = 0
 let completed = false
 let sequenceStartedEmitted = false
 let lastBeatTriggered = -1
@@ -1088,6 +1115,14 @@ let resizeObserver: ResizeObserver | null = null
 
 let cachedViewW = 0
 let cachedViewH = 0
+let cachedCtx: CanvasRenderingContext2D | null = null
+let cachedLayout: LayoutMetrics | null = null
+let cachedPlaneWaypoints: HermiteWaypoint[] | null = null
+let cachedCamFrames: HermiteWaypoint[] | null = null
+let cachedSkyGrad: CanvasGradient | null = null
+let lastBlurActive = false
+const trailPtsBuf: Array<{ x: number; y: number }> = Array.from({ length: 24 }, () => ({ x: 0, y: 0 }))
+
 let openingAudio: HTMLAudioElement | null = null
 let activeAudio: HTMLAudioElement | null = null
 let retryAudio: HTMLAudioElement | null = null
@@ -1100,8 +1135,9 @@ function syncCanvasSize() {
   const rect = stage.getBoundingClientRect()
   const viewW = Math.max(1, Math.round(rect.width))
   const viewH = Math.max(1, Math.round(rect.height))
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2)
 
+  const sizeChanged = viewW !== cachedViewW || viewH !== cachedViewH
   cachedViewW = viewW
   cachedViewH = viewH
 
@@ -1110,6 +1146,22 @@ function syncCanvasSize() {
   if (canvas.width !== targetW || canvas.height !== targetH) {
     canvas.width = targetW
     canvas.height = targetH
+  }
+
+  if (!cachedCtx) {
+    cachedCtx = canvas.getContext('2d', { alpha: false })
+  }
+  if (sizeChanged || !cachedLayout) {
+    cachedLayout = getLayout(viewW, viewH)
+    cachedPlaneWaypoints = getPlaneWaypoints(cachedLayout)
+    cachedCamFrames = getCameraFrames(cachedLayout)
+    if (cachedCtx) {
+      const bg = cachedCtx.createLinearGradient(0, 0, 0, viewH)
+      bg.addColorStop(0, '#040712')
+      bg.addColorStop(0.6, '#0B132B')
+      bg.addColorStop(1, '#162244')
+      cachedSkyGrad = bg
+    }
   }
 }
 
@@ -1158,10 +1210,20 @@ function retryPendingAudio() {
 function drawFrame(rawTimeSec: number) {
   const canvas = canvasRef.value
   if (!canvas) return
-  if (cachedViewW === 0 || cachedViewH === 0) syncCanvasSize()
+  if (
+    cachedViewW === 0 ||
+    cachedViewH === 0 ||
+    !cachedLayout ||
+    !cachedPlaneWaypoints ||
+    !cachedCamFrames ||
+    !cachedSkyGrad
+  ) {
+    syncCanvasSize()
+  }
 
-  const ctx = canvas.getContext('2d', { alpha: false })
-  if (!ctx) return
+  const ctx = cachedCtx ?? canvas.getContext('2d', { alpha: false })
+  if (!ctx || !cachedLayout || !cachedPlaneWaypoints || !cachedCamFrames || !cachedSkyGrad) return
+  cachedCtx = ctx
 
   const viewW = cachedViewW
   const viewH = cachedViewH
@@ -1172,22 +1234,35 @@ function drawFrame(rawTimeSec: number) {
   ctx.scale(dpr, dpr)
 
   if (t >= DURATION_SEC - 0.06) {
-    ctx.fillStyle = '#FFFFFF'
+    if (lastBlurActive) {
+      canvas.style.filter = ''
+      canvas.style.transform = ''
+      lastBlurActive = false
+    }
+    ctx.fillStyle = '#000000'
     ctx.fillRect(0, 0, viewW, viewH)
     ctx.restore()
     return
   }
 
-  const layout = getLayout(viewW, viewH)
-  const cam = getCameraState(t, layout)
-  const planeWaypoints = getPlaneWaypoints(layout)
+  // Efek blur + punch zoom saat pesawat mengerem/mendarat ke posisi hover
+  const landingBlurEnv =
+    t >= 3.05 && t <= 3.85 ? Math.sin(clamp((t - 3.05) / 0.8, 0, 1) * Math.PI) : 0
+  if (landingBlurEnv > 0.03) {
+    const blurPx = landingBlurEnv * (lowEnd ? 2.5 : 4.5)
+    const punchScale = 1 + landingBlurEnv * 0.045
+    canvas.style.filter = `blur(${blurPx.toFixed(1)}px)`
+    canvas.style.transform = `scale(${punchScale.toFixed(3)})`
+    lastBlurActive = true
+  } else if (lastBlurActive) {
+    canvas.style.filter = ''
+    canvas.style.transform = ''
+    lastBlurActive = false
+  }
 
-  const beats: DialBeatPayload[] = [
-    { index: 0, digit: '0', label: 'Zero', time: SEQ_START },
-    { index: 1, digit: '1', label: 'One', time: SEQ_START + SEQ_STEP },
-    { index: 2, digit: '0', label: 'Zero', time: SEQ_START + SEQ_STEP * 2 },
-    { index: 3, digit: '1', label: 'One', time: SEQ_START + SEQ_STEP * 3 },
-  ]
+  const layout = cachedLayout
+  const cam = getCameraState(t, cachedCamFrames)
+  const planeWaypoints = cachedPlaneWaypoints
 
   if (t >= SEQ_START && !sequenceStartedEmitted) {
     sequenceStartedEmitted = true
@@ -1200,7 +1275,7 @@ function drawFrame(rawTimeSec: number) {
   }
 
   let dialAngle = 0
-  for (const b of beats) {
+  for (const b of BEATS) {
     if (t >= b.time) {
       const rotP = clamp((t - b.time) / 0.18, 0, 1)
       dialAngle += easeOutBack(rotP) * (Math.PI / 2)
@@ -1212,7 +1287,7 @@ function drawFrame(rawTimeSec: number) {
     }
   }
 
-  drawSkyAndConstellation(ctx, viewW, viewH, t, cam, layout)
+  drawSkyAndConstellation(ctx, viewW, viewH, t, cam, layout, cachedSkyGrad)
 
   ctx.save()
   ctx.translate(viewW * 0.5, viewH * 0.5)
@@ -1230,7 +1305,7 @@ function drawFrame(rawTimeSec: number) {
   let planeTilt = 0
   let showPlane = true
   let searchlightIntensity = 0
-  const trailPts: Array<{ x: number; y: number }> = []
+  let trailCount = 0
 
   if (t < 3.35) {
     const pos = sampleHermite(planeWaypoints, t)
@@ -1239,12 +1314,17 @@ function drawFrame(rawTimeSec: number) {
     planeZ = pos.z
     planeTilt = pos.w
 
-    for (let i = 0; i <= 20; i++) {
-      const st = t - (i / 20) * 0.34
+    const steps = lowEnd ? 10 : 20
+    for (let i = 0; i <= steps; i++) {
+      const st = t - (i / steps) * 0.34
       const pt = sampleHermite(planeWaypoints, st)
       const tailOffsetX = -Math.cos(pt.w) * 56
       const tailOffsetY = -Math.sin(pt.w) * 56
-      trailPts.push({ x: pt.x + tailOffsetX, y: pt.y + tailOffsetY })
+      const slot = trailPtsBuf[trailCount++]
+      if (slot) {
+        slot.x = pt.x + tailOffsetX
+        slot.y = pt.y + tailOffsetY
+      }
     }
   } else if (t < SEQ_START) {
     const elapsed = t - 3.35
@@ -1264,12 +1344,14 @@ function drawFrame(rawTimeSec: number) {
     planeTilt = -0.24 * p
     searchlightIntensity = 1 - p
 
-    for (let i = 0; i <= 14; i++) {
-      const sp = easeInQuad(clamp((t - (i / 14) * 0.2 - THROW_START) / 0.9, 0, 1))
-      trailPts.push({
-        x: lerp(layout.hoverPos.x, 520 * layout.rx, sp) - 56,
-        y: lerp(layout.hoverPos.y, -260 * layout.ry, sp) + 1,
-      })
+    const steps = lowEnd ? 8 : 14
+    for (let i = 0; i <= steps; i++) {
+      const sp = easeInQuad(clamp((t - (i / steps) * 0.2 - THROW_START) / 0.9, 0, 1))
+      const slot = trailPtsBuf[trailCount++]
+      if (slot) {
+        slot.x = lerp(layout.hoverPos.x, 520 * layout.rx, sp) - 56
+        slot.y = lerp(layout.hoverPos.y, -260 * layout.ry, sp) + 1
+      }
     }
   } else {
     showPlane = false
@@ -1278,15 +1360,15 @@ function drawFrame(rawTimeSec: number) {
   drawSearchlights2D(ctx, layout, planeX, planeY, searchlightIntensity)
 
   const renderPlaneAndTrail = () => {
-    if (trailPts.length >= 2) {
-      const tHead = trailPts[0]
-      const tTail = trailPts[trailPts.length - 1]
+    if (trailCount >= 2) {
+      const tHead = trailPtsBuf[0]
+      const tTail = trailPtsBuf[trailCount - 1]
       if (tHead && tTail) {
         const g = ctx.createLinearGradient(tHead.x, tHead.y, tTail.x, tTail.y)
         g.addColorStop(0, 'rgba(239, 68, 68, 0.92)')
         g.addColorStop(0.55, 'rgba(251, 191, 36, 0.75)')
         g.addColorStop(1, 'rgba(251, 191, 36, 0)')
-        drawTaperedRibbon(ctx, trailPts, 7.8, g)
+        drawTaperedRibbon(ctx, trailPtsBuf, trailCount, 7.8, g)
       }
     }
     drawRedDialFighter2D(ctx, planeX, planeY, 1.0, planeTilt, dialAngle)
@@ -1326,11 +1408,11 @@ function drawFrame(rawTimeSec: number) {
     ctx.restore()
   }
 
-  // Transisi Cahaya Handoff
+  // Transisi Gelap Handoff (Hitam)
   const flashStart = THROW_START + 0.78
   if (t > flashStart) {
     const radialReveal = easeOutCubic(clamp((t - flashStart) / 0.52, 0, 1))
-    const fullWhite = smoothstep(flashStart + 0.27, DURATION_SEC - 0.08, t)
+    const fullBlack = smoothstep(flashStart + 0.27, DURATION_SEC - 0.08, t)
     const maxDist = Math.hypot(viewW * 0.5, viewH * 0.5)
 
     if (radialReveal > 0.005) {
@@ -1342,34 +1424,20 @@ function drawFrame(rawTimeSec: number) {
         viewH * 0.5,
         Math.max(10, radialReveal * maxDist * 1.2),
       )
-      wash.addColorStop(0, '#FFFFFF')
-      wash.addColorStop(0.55, `rgba(255, 245, 240, ${clamp(radialReveal * 1.2, 0, 1)})`)
-      wash.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      wash.addColorStop(0, '#000000')
+      wash.addColorStop(0.55, `rgba(4, 7, 18, ${clamp(radialReveal * 1.2, 0, 1)})`)
+      wash.addColorStop(1, 'rgba(0, 0, 0, 0)')
       ctx.fillStyle = wash
       ctx.fillRect(0, 0, viewW, viewH)
     }
 
-    if (fullWhite > 0.001) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${fullWhite})`
+    if (fullBlack > 0.001) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${fullBlack})`
       ctx.fillRect(0, 0, viewW, viewH)
     }
   }
 
   ctx.restore()
-}
-
-function tick(now: number) {
-  if (!startTime) startTime = now
-  const elapsedSec = Math.min((now - startTime) / 1000, DURATION_SEC)
-
-  drawFrame(elapsedSec)
-
-  if (elapsedSec < DURATION_SEC) {
-    rafId = requestAnimationFrame(tick)
-  } else if (!completed) {
-    completed = true
-    emit('complete')
-  }
 }
 
 onMounted(() => {
@@ -1387,9 +1455,25 @@ onMounted(() => {
   playAudio(openingAudio)
 
   syncCanvasSize()
-  startTime = performance.now()
   drawFrame(0)
-  rafId = requestAnimationFrame(tick)
+
+  const playhead = { t: 0 }
+  initGsap(() => {
+    gsap.to(playhead, {
+      t: DURATION_SEC,
+      duration: DURATION_SEC,
+      ease: 'none',
+      onUpdate: () => {
+        drawFrame(playhead.t)
+      },
+      onComplete: () => {
+        if (!completed) {
+          completed = true
+          emit('complete')
+        }
+      },
+    })
+  })
 
   if (stageRef.value && typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => syncCanvasSize())
@@ -1399,9 +1483,20 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  cancelAnimationFrame(rafId)
   resizeObserver?.disconnect()
   window.removeEventListener('resize', syncCanvasSize)
+  if (canvasRef.value) {
+    canvasRef.value.style.filter = ''
+    canvasRef.value.style.transform = ''
+    canvasRef.value.width = 0
+    canvasRef.value.height = 0
+  }
+  lastBlurActive = false
+  cachedCtx = null
+  cachedLayout = null
+  cachedPlaneWaypoints = null
+  cachedCamFrames = null
+  cachedSkyGrad = null
   if (activeAudio) {
     activeAudio.pause()
     activeAudio.removeEventListener('error', handleAudioError)
@@ -1419,6 +1514,7 @@ onUnmounted(() => {
   retryAudio = null
   if (audioCtx) {
     audioCtx.close().catch(() => {})
+    audioCtx = null
   }
 })
 </script>

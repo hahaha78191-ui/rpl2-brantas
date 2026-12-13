@@ -6,7 +6,7 @@ import { isLowEndDevice } from '@/utils/deviceCapabilities'
 gsap.registerPlugin(ScrollTrigger)
 
 gsap.config({
-  force3D: 'auto',
+  force3D: true,
   nullTargetWarn: false,
 })
 gsap.ticker.lagSmoothing(500, 33)
@@ -14,7 +14,9 @@ ScrollTrigger.config({
   limitCallbacks: true,
   ignoreMobileResize: true,
 })
-if (isLowEndDevice()) gsap.ticker.fps(30)
+if (isLowEndDevice()) {
+  gsap.ticker.fps(30)
+}
 
 export { isLowEndDevice }
 
@@ -69,6 +71,7 @@ export function animateOnScroll(
       trigger,
       start: 'top 86%',
       once: true,
+      fastScrollEnd: true,
     },
   })
 }
