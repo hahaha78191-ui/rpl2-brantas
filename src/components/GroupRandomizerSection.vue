@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, type CSSProperties } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
+import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { students, type Student } from '@/data/classData'
 import { isLowEndDevice } from '@/utils/deviceCapabilities'
 
@@ -631,6 +632,13 @@ async function downloadResult(format: 'png' | 'pdf'): Promise<void> {
   }
 }
 
+watch(showResultsPage, (open) => {
+  ScrollSmoother.get()?.paused(open)
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = open ? 'hidden' : ''
+  }
+})
+
 onMounted(() => {
   lowEndDevice.value = isLowEndDevice()
   mobileMediaQuery = window.matchMedia('(max-width: 700px)')
@@ -644,6 +652,10 @@ onBeforeUnmount(() => {
   cardObserver?.disconnect()
   mobileMediaQuery?.removeEventListener('change', updateMobileLayout)
   if (audioContext && audioContext.state !== 'closed') void audioContext.close()
+  ScrollSmoother.get()?.paused(false)
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = ''
+  }
 })
 </script>
 

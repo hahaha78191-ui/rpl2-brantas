@@ -391,4 +391,4 @@ export const memories: MemoryItem[] = [
 ]
 
 // Nomor absen siswa yang punya animasi khusus (dipakai gacha & Special Card di Members)
-export const specialIntroAbsens = new Set([1, 2, 5, 7, 8, 11, 14, 15, 17, 18, 20, 24, 27, 28, 32, 36])
+export const specialIntroAbsens = new Set([1, 2, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 27, 28, 32, 36])

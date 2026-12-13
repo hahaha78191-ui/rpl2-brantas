@@ -60,7 +60,7 @@ const initSmoother = () => {
     smooth: 1.2,
     smoothTouch: 0,
     effects: false,
-    normalizeScroll: true,
+    normalizeScroll: { allowNestedScroll: true },
     ignoreMobileResize: true,
   })
 }

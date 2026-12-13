@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
+import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { animateOnScroll, isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 import GroupRandomizerSection from './GroupRandomizerSection.vue'
 import MusicBeatBars from './MusicBeatBars.vue'
@@ -39,6 +40,10 @@ const AhmadLineFollowerIntro = defineAsyncComponent(() => import('./AhmadLineFol
 const ArkanaBinocularIntro = defineAsyncComponent(() => import('./ArkanaBinocularIntro.vue'))
 const IndiShutdownIntro = defineAsyncComponent(() => import('./IndiShutdownIntro.vue'))
 const RaihaanIsekaiIntro = defineAsyncComponent(() => import('./RaihaanIsekaiIntro.vue'))
+const DesiEclipseIntro = defineAsyncComponent(() => import('./DesiEclipseIntro.vue'))
+const FhirlySkincareIntro = defineAsyncComponent(() => import('./FhirlySkincareIntro.vue'))
+const HannaMoneyIntro = defineAsyncComponent(() => import('./HannaMoneyIntro.vue'))
+const JennyBotanicalIntro = defineAsyncComponent(() => import('./JennyBotanicalIntro.vue'))
 
 // Jika previewStudent diisi, komponen hanya menampilkan animasi + kartu siswa tersebut
 // (tombol "Special Card" di halaman Members), tanpa panel acak & mystery box.
@@ -470,6 +475,7 @@ watch(isHabibCardActive, (active) => {
 })
 
 watch(showWinnerModal, (open) => {
+  ScrollSmoother.get()?.paused(open)
   if (typeof document !== 'undefined') {
     document.body.style.overflow = open ? 'hidden' : ''
   }
@@ -481,6 +487,7 @@ onUnmounted(() => {
   stopCardMusic()
   stopHabibLiquidLoop()
   releaseHabibLiquidBuffers()
+  ScrollSmoother.get()?.paused(false)
   if (typeof document !== 'undefined') {
     document.body.style.overflow = ''
   }
@@ -731,6 +738,34 @@ onUnmounted(() => {
 
           <template v-else-if="openingWinner.absen === 32">
             <RaihaanIsekaiIntro @complete="finishSpecialIntro" />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 12">
+            <DesiEclipseIntro @complete="finishSpecialIntro" />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 16">
+            <FhirlySkincareIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 19">
+            <HannaMoneyIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 21">
+            <JennyBotanicalIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
           </template>
 
           <template v-else>
