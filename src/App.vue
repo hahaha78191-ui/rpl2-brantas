@@ -6,18 +6,18 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { isLowEndDevice } from '@/composables/useGsapAnimations'
 import { startBackgroundImagePreload } from '@/utils/imagePreloader'
-import NavbarSection from './components/NavbarSection.vue'
-import HeroSection from './components/HeroSection.vue'
-import AboutSection from './components/AboutSection.vue'
+import NavbarSection from './components/sections/NavbarSection.vue'
+import HeroSection from './components/sections/HeroSection.vue'
+import AboutSection from './components/sections/AboutSection.vue'
 import siteMotif from '@/assets/gallery-motif.svg'
 
-const SchoolIntro3D = defineAsyncComponent(() => import('./components/SchoolIntro3D.vue'))
-const HomeroomSection = defineAsyncComponent(() => import('./components/HomeroomTimelineSection.vue'))
-const MembersSection = defineAsyncComponent(() => import('./components/MembersSection.vue'))
-const HudaSquadSection = defineAsyncComponent(() => import('./components/HudaSquadSection.vue'))
-const GallerySection = defineAsyncComponent(() => import('./components/GallerySection.vue'))
-const RandomizerSection = defineAsyncComponent(() => import('./components/RandomizerSection.vue'))
-const FooterSection = defineAsyncComponent(() => import('./components/FooterSection.vue'))
+const SchoolIntro3D = defineAsyncComponent(() => import('./components/3d/SchoolIntro3D.vue'))
+const HomeroomSection = defineAsyncComponent(() => import('./components/sections/HomeroomTimelineSection.vue'))
+const MembersSection = defineAsyncComponent(() => import('./components/sections/MembersSection.vue'))
+const HudaSquadSection = defineAsyncComponent(() => import('./components/sections/HudaSquadSection.vue'))
+const GallerySection = defineAsyncComponent(() => import('./components/sections/GallerySection.vue'))
+const RandomizerSection = defineAsyncComponent(() => import('./components/sections/RandomizerSection.vue'))
+const FooterSection = defineAsyncComponent(() => import('./components/sections/FooterSection.vue'))
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother)
 

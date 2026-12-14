@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, 
 import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
 import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
-import MemberThumbStrip from './MemberThumbStrip.vue'
+import MemberThumbStrip from '../ui/MemberThumbStrip.vue'
 import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
 import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
 import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
