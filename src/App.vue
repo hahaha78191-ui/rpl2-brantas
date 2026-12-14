@@ -21,14 +21,14 @@ const FooterSection = defineAsyncComponent(() => import('./components/sections/F
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother)
 
-type PageView = 'home' | 'homeroom' | 'members' | 'huda-squad'
+type PageView = 'home' | 'homeroom' | 'members' | 'huda-esport'
 
 const getPageFromHash = (): PageView => {
   if (typeof window === 'undefined') return 'home'
   const hash = window.location.hash.toLowerCase()
   if (hash === '#wali-kelas') return 'homeroom'
   if (hash === '#members') return 'members'
-  if (hash === '#huda-squad') return 'huda-squad'
+  if (hash === '#huda-esport' || hash === '#huda-squad') return 'huda-esport'
   return 'home'
 }
 
@@ -107,8 +107,8 @@ const openPage = async (page: PageView, section?: string) => {
       ? '#wali-kelas'
       : page === 'members'
         ? '#members'
-        : page === 'huda-squad'
-          ? '#huda-squad'
+        : page === 'huda-esport'
+          ? '#huda-esport'
           : section
             ? `#${section.replace(/^#/, '')}`
             : '#hero'
@@ -193,7 +193,7 @@ onUnmounted(() => {
       @open-home="scrollToHome"
       @open-members="openPage('members')"
       @open-homeroom="openPage('homeroom')"
-      @open-huda-squad="openPage('huda-squad')"
+      @open-huda-esport="openPage('huda-esport')"
       @open-section="openSection"
     />
     <div v-if="activePage === 'home'" id="smooth-wrapper">
@@ -220,7 +220,7 @@ onUnmounted(() => {
         @open-homeroom="openPage('homeroom')"
       />
     </main>
-    <main v-else-if="activePage === 'huda-squad'">
+    <main v-else-if="activePage === 'huda-esport'">
       <HudaSquadSection
         @back-home="openPage('home')"
         @open-members="openPage('members')"
