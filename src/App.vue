@@ -12,6 +12,7 @@ import AboutSection from './components/sections/AboutSection.vue'
 import siteMotif from '@/assets/gallery-motif.svg'
 
 const SchoolIntro3D = defineAsyncComponent(() => import('./components/3d/SchoolIntro3D.vue'))
+const ClassBoardSection = defineAsyncComponent(() => import('./components/sections/ClassBoardSection.vue'))
 const HomeroomSection = defineAsyncComponent(() => import('./components/sections/HomeroomTimelineSection.vue'))
 const MembersSection = defineAsyncComponent(() => import('./components/sections/MembersSection.vue'))
 const HudaSquadSection = defineAsyncComponent(() => import('./components/sections/HudaSquadSection.vue'))
@@ -157,6 +158,27 @@ const handleHashChange = async () => {
   ScrollTrigger.refresh()
 }
 
+const pageTitleMap: Record<PageView, string> = {
+  home: 'XI RPL 2 | Website Kelas',
+  homeroom: 'Wali Kelas — XI RPL 2',
+  members: 'Anggota Kelas — XI RPL 2',
+  'huda-esport': 'Huda Esport — XI RPL 2',
+}
+
+const updateDocumentTitle = (page: PageView) => {
+  if (typeof document !== 'undefined') {
+    document.title = pageTitleMap[page]
+  }
+}
+
+watch(
+  activePage,
+  (page) => {
+    updateDocumentTitle(page)
+  },
+  { immediate: true },
+)
+
 watch([activePage, showIntro], async ([page, intro]) => {
   if (page !== 'home' || intro) {
     destroySmoother()
@@ -201,17 +223,31 @@ onUnmounted(() => {
         <main>
           <HeroSection @open-members="openPage('members')" />
           <AboutSection />
+          <ClassBoardSection />
           <GallerySection />
           <RandomizerSection />
           <SchoolIntro3D mode="showcase" />
         </main>
-        <FooterSection />
+        <FooterSection
+          @open-home="scrollToHome"
+          @open-members="openPage('members')"
+          @open-homeroom="openPage('homeroom')"
+          @open-huda-esport="openPage('huda-esport')"
+          @open-section="openSection"
+        />
       </div>
     </div>
     <main v-else-if="activePage === 'homeroom'">
       <HomeroomSection
         @back-home="openPage('home')"
         @open-members="openPage('members')"
+      />
+      <FooterSection
+        @open-home="scrollToHome"
+        @open-members="openPage('members')"
+        @open-homeroom="openPage('homeroom')"
+        @open-huda-esport="openPage('huda-esport')"
+        @open-section="openSection"
       />
     </main>
     <main v-else-if="activePage === 'members'">
@@ -224,6 +260,13 @@ onUnmounted(() => {
       <HudaSquadSection
         @back-home="openPage('home')"
         @open-members="openPage('members')"
+      />
+      <FooterSection
+        @open-home="scrollToHome"
+        @open-members="openPage('members')"
+        @open-homeroom="openPage('homeroom')"
+        @open-huda-esport="openPage('huda-esport')"
+        @open-section="openSection"
       />
     </main>
   </div>

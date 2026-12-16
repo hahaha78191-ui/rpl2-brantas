@@ -16,34 +16,34 @@ import nahidaCurious from '@/assets/spesialCard/nahida_curious.png'
 import nahidaFists from '@/assets/spesialCard/nahida_fists.png'
 import nahidaFloating from '@/assets/spesialCard/nahida_floating_transparent.png'
 import nahidaWink from '@/assets/spesialCard/nahida_wink.png'
-import tanganNahidaAtas from '@/assets/spesialCard/nikko/tangan_nahida_atas.png'
-import tanganNahidaBawah from '@/assets/spesialCard/nikko/tangan_nahida_bawah.png'
-import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
-import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
-import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
-import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
-import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
-import habibHoverPhoto from '@/assets/spesialCard/habib/habibTwoSide.png'
+import tanganNahidaAtas from '@/components/intros/nikko/assets/tangan_nahida_atas.png'
+import tanganNahidaBawah from '@/components/intros/nikko/assets/tangan_nahida_bawah.png'
+import waifuIchika from '@/components/intros/raihaan/assets/ichika.png'
+import waifuNino from '@/components/intros/raihaan/assets/nino.png'
+import waifuMiko from '@/components/intros/raihaan/assets/miko.png'
+import waifuYotsuba from '@/components/intros/raihaan/assets/yotsuba.png'
+import waifuItsuki from '@/components/intros/raihaan/assets/itsuki.png'
+import habibHoverPhoto from '@/components/intros/habib/assets/habibTwoSide.png'
 
-const HabibBlackholeIntro = defineAsyncComponent(() => import('../intros/HabibBlackholeIntro.vue'))
-const ArlanNavalIntro = defineAsyncComponent(() => import('../intros/ArlanNavalIntro.vue'))
-const MubarokMasterballIntro = defineAsyncComponent(() => import('../intros/MubarokMasterballIntro.vue'))
-const AnanditaMathIntro = defineAsyncComponent(() => import('../intros/AnanditaMathIntro.vue'))
-const NikkoNahidaIntro = defineAsyncComponent(() => import('../intros/NikkoNahidaIntro.vue'))
-const AfaMailboxIntro = defineAsyncComponent(() => import('../intros/AfaMailboxIntro.vue'))
-const FadhilSpiderverseIntro = defineAsyncComponent(() => import('../intros/FadhilSpiderverseIntro.vue'))
-const LukluulRoseIntro = defineAsyncComponent(() => import('../intros/LukluulRoseIntro.vue'))
-const NaznaSunflowerIntro = defineAsyncComponent(() => import('../intros/NaznaSunflowerIntro.vue'))
-const ChoerulNukeIntro = defineAsyncComponent(() => import('../intros/ChoerulNukeIntro.vue'))
-const WibianLightningIntro = defineAsyncComponent(() => import('../intros/WibianLightningIntro.vue'))
-const AhmadLineFollowerIntro = defineAsyncComponent(() => import('../intros/AhmadLineFollowerIntro.vue'))
-const ArkanaBinocularIntro = defineAsyncComponent(() => import('../intros/ArkanaBinocularIntro.vue'))
-const IndiShutdownIntro = defineAsyncComponent(() => import('../intros/IndiShutdownIntro.vue'))
-const RaihaanIsekaiIntro = defineAsyncComponent(() => import('../intros/RaihaanIsekaiIntro.vue'))
-const DesiEclipseIntro = defineAsyncComponent(() => import('../intros/DesiEclipseIntro.vue'))
-const FhirlySkincareIntro = defineAsyncComponent(() => import('../intros/FhirlySkincareIntro.vue'))
-const HannaMoneyIntro = defineAsyncComponent(() => import('../intros/HannaMoneyIntro.vue'))
-const JennyBotanicalIntro = defineAsyncComponent(() => import('../intros/JennyBotanicalIntro.vue'))
+const HabibBlackholeIntro = defineAsyncComponent(() => import('../intros/habib/HabibBlackholeIntro.vue'))
+const ArlanNavalIntro = defineAsyncComponent(() => import('../intros/arlan/ArlanNavalIntro.vue'))
+const MubarokMasterballIntro = defineAsyncComponent(() => import('../intros/mubarok/MubarokMasterballIntro.vue'))
+const AnanditaMathIntro = defineAsyncComponent(() => import('../intros/anandita/AnanditaMathIntro.vue'))
+const NikkoNahidaIntro = defineAsyncComponent(() => import('../intros/nikko/NikkoNahidaIntro.vue'))
+const AfaMailboxIntro = defineAsyncComponent(() => import('../intros/afa/AfaMailboxIntro.vue'))
+const FadhilSpiderverseIntro = defineAsyncComponent(() => import('../intros/fadhil/FadhilSpiderverseIntro.vue'))
+const LukluulRoseIntro = defineAsyncComponent(() => import('../intros/lukluul/LukluulRoseIntro.vue'))
+const NaznaSunflowerIntro = defineAsyncComponent(() => import('../intros/nazna/NaznaSunflowerIntro.vue'))
+const ChoerulNukeIntro = defineAsyncComponent(() => import('../intros/choerul/ChoerulNukeIntro.vue'))
+const WibianLightningIntro = defineAsyncComponent(() => import('../intros/wibian/WibianLightningIntro.vue'))
+const AhmadLineFollowerIntro = defineAsyncComponent(() => import('../intros/ahmad/AhmadLineFollowerIntro.vue'))
+const ArkanaBinocularIntro = defineAsyncComponent(() => import('../intros/arkana/ArkanaBinocularIntro.vue'))
+const IndiShutdownIntro = defineAsyncComponent(() => import('../intros/indi/IndiShutdownIntro.vue'))
+const RaihaanIsekaiIntro = defineAsyncComponent(() => import('../intros/raihaan/RaihaanIsekaiIntro.vue'))
+const DesiEclipseIntro = defineAsyncComponent(() => import('../intros/desi/DesiEclipseIntro.vue'))
+const FhirlySkincareIntro = defineAsyncComponent(() => import('../intros/fhirly/FhirlySkincareIntro.vue'))
+const HannaMoneyIntro = defineAsyncComponent(() => import('../intros/hanna/HannaMoneyIntro.vue'))
+const JennyBotanicalIntro = defineAsyncComponent(() => import('../intros/jenny/JennyBotanicalIntro.vue'))
 
 // Jika previewStudent diisi, komponen hanya menampilkan animasi + kartu siswa tersebut
 // (tombol "Special Card" di halaman Members), tanpa panel acak & mystery box.

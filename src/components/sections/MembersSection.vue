@@ -4,13 +4,13 @@ import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
 import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 import MemberThumbStrip from '../ui/MemberThumbStrip.vue'
-import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
-import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
-import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
-import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
-import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
+import waifuNino from '@/components/intros/raihaan/assets/nino.png'
+import waifuYotsuba from '@/components/intros/raihaan/assets/yotsuba.png'
+import waifuMiko from '@/components/intros/raihaan/assets/miko.png'
+import waifuIchika from '@/components/intros/raihaan/assets/ichika.png'
+import waifuItsuki from '@/components/intros/raihaan/assets/itsuki.png'
 
-import habibHoverPhoto from '@/assets/spesialCard/habib/habibTwoSide.png'
+import habibHoverPhoto from '@/components/intros/habib/assets/habibTwoSide.png'
 
 const RandomizerSection = defineAsyncComponent(() => import('./RandomizerSection.vue'))
 const specialStudent = ref<Student | null>(null)
@@ -45,6 +45,39 @@ const scrollProjects = (dir: -1 | 1) => {
   const el = projectListRef.value
   if (!el) return
   el.scrollBy({ top: dir * 118, behavior: 'smooth' })
+}
+
+const memberSearchQuery = ref('')
+const isSearchOpen = ref(false)
+
+const filteredStudents = computed(() => {
+  const q = memberSearchQuery.value.trim().toLowerCase()
+  if (!q) return students
+  return students.filter((student) => {
+    const absenText = String(student.displayAbsen).padStart(2, '0')
+    return (
+      student.name.toLowerCase().includes(q) ||
+      student.nickname.toLowerCase().includes(q) ||
+      (student.role ?? '').toLowerCase().includes(q) ||
+      absenText.includes(q) ||
+      String(student.displayAbsen) === q
+    )
+  })
+})
+
+const selectSearchedStudent = (student: Student) => {
+  const idx = students.findIndex((s) => s.id === student.id)
+  if (idx !== -1) {
+    goToMember(idx)
+  }
+  isSearchOpen.value = false
+  memberSearchQuery.value = ''
+}
+
+const closeSearchDelayed = () => {
+  window.setTimeout(() => {
+    isSearchOpen.value = false
+  }, 150)
 }
 
 const currentStudent = computed(() => students[currentIndex.value] ?? students[0])
@@ -883,6 +916,34 @@ onUnmounted(() => {
         </div>
 
         <div class="header-right">
+          <div class="member-search-box">
+            <input
+              v-model="memberSearchQuery"
+              type="search"
+              class="member-search-input"
+              placeholder="Cari nama / absen..."
+              aria-label="Cari anggota kelas"
+              @focus="isSearchOpen = true"
+              @blur="closeSearchDelayed"
+              @keydown.escape="isSearchOpen = false"
+            />
+            <div v-if="isSearchOpen" class="member-search-dropdown" role="listbox">
+              <button
+                v-for="student in filteredStudents.slice(0, 8)"
+                :key="student.id"
+                type="button"
+                class="member-search-option"
+                @mousedown.prevent="selectSearchedStudent(student)"
+              >
+                <span class="search-opt-num">{{ String(student.displayAbsen).padStart(2, '0') }}</span>
+                <span class="search-opt-name">{{ student.nickname }} — {{ student.name }}</span>
+              </button>
+              <p v-if="filteredStudents.length === 0" class="member-search-empty">
+                Tidak ada siswa yang cocok
+              </p>
+            </div>
+          </div>
+
           <div class="controls-bar">
             <button
               type="button"
@@ -1121,10 +1182,20 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Mobile Static Card Grid (Kotak-kotak + Nama Saja, Tanpa Animasi) -->
+      <!-- Mobile Search & Static Card Grid (Kotak-kotak + Nama Saja, Tanpa Animasi) -->
+      <div class="mobile-search-wrap">
+        <input
+          v-model="memberSearchQuery"
+          type="search"
+          class="mobile-search-input"
+          placeholder="Cari nama, panggilan, atau absen..."
+          aria-label="Cari anggota kelas"
+        />
+      </div>
+
       <div class="mobile-members-grid">
         <button
-          v-for="student in students"
+          v-for="student in filteredStudents"
           :key="student.id"
           type="button"
           class="mobile-member-card"
@@ -1144,6 +1215,9 @@ onUnmounted(() => {
           </span>
           <span class="mobile-member-name">{{ student.name }}</span>
         </button>
+        <p v-if="filteredStudents.length === 0" class="mobile-search-empty">
+          Tidak ada siswa yang cocok dengan "{{ memberSearchQuery }}".
+        </p>
       </div>
     </div>
 
@@ -2908,6 +2982,126 @@ onUnmounted(() => {
     line-height: 1.25;
     text-align: center;
     color: var(--m-text);
+  }
+}
+
+.member-search-box {
+  position: relative;
+}
+
+.member-search-input {
+  width: 195px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--m-border, rgba(148, 163, 184, 0.35));
+  background: var(--m-surface, #ffffff);
+  color: var(--m-text, #0b0f19);
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    width 0.2s ease;
+}
+
+.member-search-input::placeholder {
+  color: var(--m-muted, #64748b);
+}
+
+.member-search-input:focus {
+  width: 230px;
+  border-color: var(--m-accent, #0284c7);
+}
+
+.member-search-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: 280px;
+  max-height: 290px;
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid var(--m-border, rgba(148, 163, 184, 0.35));
+  background: var(--m-surface, #111827);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  padding: 0.35rem;
+  z-index: 60;
+}
+
+.member-search-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--m-text, #ffffff);
+  font-family: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.member-search-option:hover {
+  background: var(--m-ghost, rgba(56, 189, 248, 0.16));
+}
+
+.search-opt-num {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--m-accent, #38bdf8);
+}
+
+.search-opt-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-search-empty {
+  margin: 0;
+  padding: 0.65rem;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--m-muted, #94a3b8);
+}
+
+.mobile-search-wrap {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-search-wrap {
+    display: block;
+    margin: 0.5rem 0 0.75rem;
+  }
+
+  .mobile-search-input {
+    width: 100%;
+    padding: 0.65rem 0.95rem;
+    border-radius: 12px;
+    border: 1.5px solid var(--m-border);
+    background: var(--m-surface);
+    color: var(--m-text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .mobile-search-input:focus {
+    border-color: var(--m-accent);
+  }
+
+  .mobile-search-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 1.5rem 1rem;
+    color: var(--m-muted);
+    font-size: 0.9rem;
   }
 }
 </style>

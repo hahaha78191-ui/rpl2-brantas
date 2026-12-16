@@ -1,15 +1,47 @@
 <script setup lang="ts">
 import { classInfo } from '@/data/classData'
+
+const emit = defineEmits<{
+  openHome: [target?: string]
+  openMembers: []
+  openHomeroom: []
+  openHudaEsport: []
+  openSection: [target: string]
+}>()
+
+const scrollToTop = () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 </script>
 
 <template>
   <footer class="footer">
     <div class="container footer-inner">
-      <div>
+      <div class="footer-brand">
         <strong>{{ classInfo.fullName }}</strong>
-        <p class="footer-note">{{ classInfo.school }} • {{ classInfo.academicYear }}</p>
+        <p class="footer-note">
+          {{ classInfo.school }} • {{ classInfo.academicYear }} • {{ classInfo.totalStudents }} Siswa
+        </p>
+        <p class="footer-tagline">{{ classInfo.tagline }}</p>
       </div>
-      <p class="footer-note">Dibuat dengan Vue 3 + GSAP</p>
+
+      <nav class="footer-nav" aria-label="Navigasi Footer">
+        <button type="button" class="footer-link" @click="emit('openHome', '#hero')">Home</button>
+        <button type="button" class="footer-link" @click="emit('openSection', '#about')">About</button>
+        <button type="button" class="footer-link" @click="emit('openSection', '#info-kelas')">Info Kelas</button>
+        <button type="button" class="footer-link" @click="emit('openSection', '#gallery')">Gallery</button>
+        <button type="button" class="footer-link" @click="emit('openSection', '#randomizer')">Randomizer</button>
+        <button type="button" class="footer-link" @click="emit('openHomeroom')">Wali Kelas</button>
+        <button type="button" class="footer-link" @click="emit('openHudaEsport')">Huda Esport</button>
+        <button type="button" class="footer-link" @click="emit('openMembers')">Members</button>
+      </nav>
+
+      <div class="footer-actions">
+        <button type="button" class="footer-top-btn" @click="scrollToTop">
+          ↑ Ke Atas
+        </button>
+        <p class="footer-note">Dibuat oleh siswa {{ classInfo.name }}</p>
+      </div>
     </div>
   </footer>
 </template>
@@ -17,8 +49,9 @@ import { classInfo } from '@/data/classData'
 <style scoped>
 .footer {
   border-top: 1px solid var(--border);
-  padding: 2rem 0;
+  padding: 2.25rem 0;
   margin-top: 2rem;
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .footer-inner {
@@ -26,12 +59,78 @@ import { classInfo } from '@/data/classData'
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 1.25rem 2rem;
+}
+
+.footer-brand strong {
+  font-size: 1rem;
+  color: var(--text-primary);
 }
 
 .footer-note {
   margin: 0.25rem 0 0;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.footer-tagline {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  color: var(--accent-secondary);
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+}
+
+.footer-link {
+  border: none;
+  background: transparent;
+  padding: 0.2rem 0;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.footer-link:hover {
+  color: var(--text-primary);
+}
+
+.footer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.footer-top-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 0.38rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.footer-top-btn:hover {
+  border-color: var(--accent-secondary);
+  background: var(--surface-hover);
+}
+
+@media (max-width: 760px) {
+  .footer-actions {
+    align-items: flex-start;
+  }
 }
 </style>

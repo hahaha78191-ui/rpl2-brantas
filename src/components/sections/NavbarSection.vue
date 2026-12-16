@@ -30,6 +30,7 @@ const navLinks = [
   { label: 'Wali Kelas', href: '#wali-kelas' },
   { label: 'Home', href: '#hero' },
   { label: 'About Us', href: '#about' },
+  { label: 'Info Kelas', href: '#info-kelas' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Acak Siswa / Kelompok', href: '#randomizer' },
   { label: 'Huda Esport', href: '#huda-esport' },

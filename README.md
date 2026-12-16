@@ -137,6 +137,7 @@ vue-project/
 │  │  ├─ spesialCard/
 │  │  └─ walikelas/
 │  ├─ components/          # Section dan komponen halaman
+│  │  └─ intros/          # Folder intro per siswa (komponen .vue + assets/)
 │  ├─ composables/         # Logic reusable berbasis Composition API
 │  ├─ data/
 │  │  ├─ classData.ts      # Data kelas, siswa, galeri, dan pengurus
@@ -187,6 +188,14 @@ Sistem akan mengambil foto secara otomatis, membaca nomor absensi dan nama dari 
 Website ini merupakan hasil karya bersama siswa **XI Rekayasa Perangkat Lunak 2 — SMK Brantas Karangkates**.
 
 Setiap siswa dapat berkontribusi melalui penambahan konten, pengembangan komponen, peningkatan desain, dokumentasi, atau optimasi performa.
+
+### Aturan Penambahan Intro Siswa
+
+Setiap kali menambahkan atau memperbarui intro animasi siswa, file wajib ditempatkan di dalam folder masing-masing siswa pada `src/components/intros/<nama-siswa>/`:
+
+- Simpan komponen intro di `src/components/intros/<nama-siswa>/<NamaIntro>.vue` (contoh: `src/components/intros/habib/HabibBlackholeIntro.vue`).
+- Simpan seluruh asset khusus intro tersebut (gambar, audio, dll.) di `src/components/intros/<nama-siswa>/assets/` dan import menggunakan path relatif (`./assets/...`).
+- Daftarkan komponennya di `src/components/sections/RandomizerSection.vue` dan pastikan nomor absennya masuk ke `specialIntroAbsens` di `src/data/classData.ts`.
 
 ### Alur Kontribusi
 

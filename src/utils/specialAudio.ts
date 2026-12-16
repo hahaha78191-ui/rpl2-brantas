@@ -2,7 +2,7 @@
  * Web Audio API synthesizer for special student intro backsounds.
  * Generates bespoke thematic music/SFX per student without external audio assets.
  */
-import raihaanMusic from '@/assets/spesialCard/raihaan/final.mp3'
+import raihaanMusic from '@/components/intros/raihaan/assets/final.mp3'
 
 let activeCtx: AudioContext | null = null
 let activeTimers: number[] = []
