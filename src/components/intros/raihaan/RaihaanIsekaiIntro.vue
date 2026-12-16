@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
-import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
-import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
-import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
-import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
+import waifuNino from './assets/nino.png'
+import waifuYotsuba from './assets/yotsuba.png'
+import waifuMiko from './assets/miko.png'
+import waifuIchika from './assets/ichika.png'
+import waifuItsuki from './assets/itsuki.png'
 
 const emit = defineEmits<{
   complete: []

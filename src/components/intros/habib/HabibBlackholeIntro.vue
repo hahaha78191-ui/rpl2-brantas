@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
-import redIntroAudio from "@/assets/spesialCard/habib/red'.mp3"
-import zeroOneAudio from '@/assets/spesialCard/habib/zeroOne.mp3'
+import redIntroAudio from "./assets/red'.mp3"
+import zeroOneAudio from './assets/zeroOne.mp3'
 
 export interface DialBeatPayload {
   index: number

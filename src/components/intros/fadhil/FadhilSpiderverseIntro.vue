@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Student } from '@/data/classData'
-import milesImg from '@/assets/spesialCard/fadhil/R.png'
-import gwenImg from '@/assets/spesialCard/fadhil/gwen.png'
-import noirImg from '@/assets/spesialCard/fadhil/spider_man_noir_by_totallynotincina_dhf961f-fullview.png'
-import scarletImg from '@/assets/spesialCard/fadhil/gambar_scarlet.png'
-import prowlerMilesImg from '@/assets/spesialCard/fadhil/gambar_prowler.png'
+import milesImg from './assets/R.png'
+import gwenImg from './assets/gwen.png'
+import noirImg from './assets/spider_man_noir_by_totallynotincina_dhf961f-fullview.png'
+import scarletImg from './assets/gambar_scarlet.png'
+import prowlerMilesImg from './assets/gambar_prowler.png'
 
 const props = defineProps<{ student: Student }>()
 const emit = defineEmits<{ complete: [] }>()

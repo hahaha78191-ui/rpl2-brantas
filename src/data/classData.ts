@@ -315,12 +315,32 @@ const galleryModules = import.meta.glob<string>('@/assets/Gallery/*.{jpg,jpeg,pn
   import: 'default',
 })
 
+const galleryTitleMap: Record<string, string> = {
+  'Bola.jpg': 'Tim Futsal & Bola Kelas',
+  'cewe.jpg': 'Kebersamaan Siswi XI RPL 2',
+  'cowo.jpg': 'Kebersamaan Siswa XI RPL 2',
+  'cowo1.jpg': 'Momen Kompak Putra Kelas',
+  'formal.jpg': 'Foto Formal Kelas',
+  'formal1.jpg': 'Potret Resmi XI RPL 2',
+  'image.png': 'Dokumentasi Kegiatan Kelas',
+  'IMG-20251025-WA0063.jpg': 'Kegiatan Oktober 2025',
+  'IMG-20251028-WA0039.jpg': 'Peringatan Sumpah Pemuda #1',
+  'IMG-20251028-WA0069.jpg': 'Peringatan Sumpah Pemuda #2',
+  'IMG-20251028-WA0078.jpg': 'Peringatan Sumpah Pemuda #3',
+  'IMG-20251028-WA0140.jpg': 'Peringatan Sumpah Pemuda #4',
+  'IMG-20251218-WA0010.jpg': 'Momen Akhir Semester',
+  'minimap.jpg': 'Momen Santai Bersama',
+  'motion_photo_6586712432520767369.jpg': 'Potret Spontan Kelas',
+  'Mukbang.jpg': 'Mukbang Bareng XI RPL 2',
+}
+
 export const galleryItems: GalleryItem[] = Object.entries(galleryModules)
   .filter(([path]) => !/bukber/i.test(path))
   .map(([path, src]) => {
-    const filename = path.split('/').pop()?.replace(/\.(jpg|jpeg|png)$/i, '') ?? 'Foto Kelas'
+    const rawFilename = path.split('/').pop() ?? 'Foto Kelas'
+    const fallbackTitle = rawFilename.replace(/\.(jpg|jpeg|png)$/i, '').replace(/[-_]/g, ' ')
     return {
-      title: filename.replace(/[-_]/g, ' '),
+      title: galleryTitleMap[rawFilename] ?? fallbackTitle,
       src,
     }
   })
@@ -345,7 +365,7 @@ export const homeroomHistory: [HomeroomPeriod, HomeroomPeriod, HomeroomPeriod] =
 
 export const classOfficers: ClassOfficer[] = [
   { role: 'Wali Kelas', name: classInfo.homeroomTeacher, initials: 'WK' },
-  { role: 'Ketua Kelas', name: 'Melda Oktavia Maulana', initials: 'KK' },
+  { role: 'Ketua Kelas', name: 'Melda Okta Maulana', initials: 'KK' },
   { role: 'Wakil Ketua', name: 'Fadhil Akbar Hermansyah', initials: 'WK' },
   { role: 'Sekretaris', name: 'Wibian Junanta & Shindy Aura Cantika', initials: 'SK' },
   { role: 'Bendahara', name: 'Hanna Belinda', initials: 'BD' },

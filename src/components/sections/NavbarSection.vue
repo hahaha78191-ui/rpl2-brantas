@@ -5,7 +5,7 @@ import { useGsapContext } from '@/composables/useGsapAnimations'
 
 const props = withDefaults(
   defineProps<{
-    activePage?: 'home' | 'homeroom' | 'members' | 'huda-squad'
+    activePage?: 'home' | 'homeroom' | 'members' | 'huda-esport'
   }>(),
   {
     activePage: 'home',
@@ -16,7 +16,7 @@ const emit = defineEmits<{
   openHome: [target?: string]
   openMembers: []
   openHomeroom: []
-  openHudaSquad: []
+  openHudaEsport: []
   openSection: [target: string]
 }>()
 
@@ -30,9 +30,10 @@ const navLinks = [
   { label: 'Wali Kelas', href: '#wali-kelas' },
   { label: 'Home', href: '#hero' },
   { label: 'About Us', href: '#about' },
+  { label: 'Info Kelas', href: '#info-kelas' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Acak Siswa / Kelompok', href: '#randomizer' },
-  { label: 'Huda Squad', href: '#huda-squad' },
+  { label: 'Huda Esport', href: '#huda-esport' },
   { label: 'View Members', href: '#members' },
 ]
 
@@ -48,9 +49,9 @@ const handleNavClick = (event: MouseEvent, href: string) => {
   } else if (href === '#wali-kelas') {
     event.preventDefault()
     emit('openHomeroom')
-  } else if (href === '#huda-squad') {
+  } else if (href === '#huda-esport') {
     event.preventDefault()
-    emit('openHudaSquad')
+    emit('openHudaEsport')
   } else {
     event.preventDefault()
     if (href === '#hero') {
@@ -64,7 +65,7 @@ const handleNavClick = (event: MouseEvent, href: string) => {
 const isLinkActive = (href: string) => {
   if (props.activePage === 'homeroom') return href === '#wali-kelas'
   if (props.activePage === 'members') return href === '#members'
-  if (props.activePage === 'huda-squad') return href === '#huda-squad'
+  if (props.activePage === 'huda-esport') return href === '#huda-esport'
   return href === '#hero'
 }
 
