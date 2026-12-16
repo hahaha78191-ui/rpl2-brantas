@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
+import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { isLowEndDevice } from '@/composables/useGsapAnimations'
+import { startBackgroundImagePreload } from '@/utils/imagePreloader'
 import NavbarSection from './components/NavbarSection.vue'
 import HeroSection from './components/HeroSection.vue'
 import AboutSection from './components/AboutSection.vue'
@@ -16,7 +19,7 @@ const GallerySection = defineAsyncComponent(() => import('./components/GallerySe
 const RandomizerSection = defineAsyncComponent(() => import('./components/RandomizerSection.vue'))
 const FooterSection = defineAsyncComponent(() => import('./components/FooterSection.vue'))
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother)
 
 type PageView = 'home' | 'homeroom' | 'members' | 'huda-squad'
 
@@ -34,7 +37,38 @@ const isLowEnd = isLowEndDevice()
 const activePage = ref<PageView>(getPageFromHash())
 const showIntro = ref(!isMobileView && !isLowEnd && activePage.value === 'home')
 
+let smoother: ScrollSmoother | null = null
+
+const destroySmoother = () => {
+  if (smoother) {
+    smoother.kill()
+    smoother = null
+  }
+}
+
+const initSmoother = () => {
+  destroySmoother()
+  if (isLowEnd || showIntro.value || activePage.value !== 'home') return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  const wrapper = document.getElementById('smooth-wrapper')
+  const content = document.getElementById('smooth-content')
+  if (!wrapper || !content) return
+
+  smoother = ScrollSmoother.create({
+    wrapper,
+    content,
+    smooth: 1.2,
+    smoothTouch: 0,
+    effects: false,
+    normalizeScroll: { allowNestedScroll: true },
+    ignoreMobileResize: true,
+  })
+}
+
 const forceScrollTop = () => {
+  if (smoother) {
+    smoother.scrollTop(0)
+  }
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
   document.documentElement.scrollTop = 0
   document.body.scrollTop = 0
@@ -44,6 +78,7 @@ const handleIntroComplete = async () => {
   forceScrollTop()
   showIntro.value = false
   await nextTick()
+  initSmoother()
   forceScrollTop()
   requestAnimationFrame(() => {
     forceScrollTop()
@@ -53,7 +88,17 @@ const handleIntroComplete = async () => {
 
 const scrollToElement = (section: string) => {
   const target = section.replace(/^#/, '')
-  document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' })
+  const el = document.getElementById(target)
+  if (!el) return
+  if (smoother) {
+    smoother.scrollTo(el, true, 'top top')
+    return
+  }
+  gsap.to(window, {
+    scrollTo: { y: el, autoKill: true },
+    duration: isLowEnd ? 0.35 : 0.75,
+    ease: 'power3.out',
+  })
 }
 
 const openPage = async (page: PageView, section?: string) => {
@@ -112,12 +157,25 @@ const handleHashChange = async () => {
   ScrollTrigger.refresh()
 }
 
+watch([activePage, showIntro], async ([page, intro]) => {
+  if (page !== 'home' || intro) {
+    destroySmoother()
+    return
+  }
+  await nextTick()
+  initSmoother()
+  ScrollTrigger.refresh()
+})
+
 onMounted(() => {
   window.addEventListener('hashchange', handleHashChange)
+  startBackgroundImagePreload()
+  initSmoother()
 })
 
 onUnmounted(() => {
   window.removeEventListener('hashchange', handleHashChange)
+  destroySmoother()
 })
 </script>
 
@@ -138,13 +196,18 @@ onUnmounted(() => {
       @open-huda-squad="openPage('huda-squad')"
       @open-section="openSection"
     />
-    <main v-if="activePage === 'home'">
-      <HeroSection @open-members="openPage('members')" />
-      <AboutSection />
-      <GallerySection />
-      <RandomizerSection />
-      <SchoolIntro3D mode="showcase" />
-    </main>
+    <div v-if="activePage === 'home'" id="smooth-wrapper">
+      <div id="smooth-content">
+        <main>
+          <HeroSection @open-members="openPage('members')" />
+          <AboutSection />
+          <GallerySection />
+          <RandomizerSection />
+          <SchoolIntro3D mode="showcase" />
+        </main>
+        <FooterSection />
+      </div>
+    </div>
     <main v-else-if="activePage === 'homeroom'">
       <HomeroomSection
         @back-home="openPage('home')"
@@ -163,7 +226,6 @@ onUnmounted(() => {
         @open-members="openPage('members')"
       />
     </main>
-    <FooterSection v-if="activePage === 'home'" />
   </div>
 </template>
 
@@ -217,5 +279,9 @@ onUnmounted(() => {
   .site-motif-background {
     animation: none;
   }
+}
+
+:global(html[data-low-end='true']) .site-motif-background {
+  animation: none;
 }
 </style>

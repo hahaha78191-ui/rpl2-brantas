@@ -49,7 +49,9 @@ onUnmounted(() => {
         <span class="rad-symbol" aria-hidden="true">☢</span>
         <span class="warn-chip">EMERGENCY ALERT · NUCLEAR STRIKE</span>
         <h2 class="warn-title">WARNING: TACTICAL NUKE INBOUND</h2>
-        <p class="warn-sub">IMPACT IN <strong>00:0{{ countdown }}</strong> · SEEK SHELTER IMMEDIATELY</p>
+        <p class="warn-sub">
+          IMPACT IN <strong>00:0{{ countdown }}</strong> · SEEK SHELTER IMMEDIATELY
+        </p>
       </div>
       <div class="hazard-stripes"></div>
     </div>
@@ -61,7 +63,11 @@ onUnmounted(() => {
     </div>
 
     <!-- Ledakan Jamur Nuklir -->
-    <div v-if="phase === 'detonate' || phase === 'fade'" class="nuke-blast-stage" aria-hidden="true">
+    <div
+      v-if="phase === 'detonate' || phase === 'fade'"
+      class="nuke-blast-stage"
+      aria-hidden="true"
+    >
       <div class="blast-flash"></div>
       <div class="shockwave-ring"></div>
       <div class="shockwave-ring ring-2"></div>
@@ -131,16 +137,12 @@ onUnmounted(() => {
   overflow: hidden;
   background: rgba(15, 6, 8, 0.92);
   border: 2px solid #ef4444;
-  box-shadow: 0 22px 60px rgba(220, 38, 38, 0.35);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 .hazard-stripes {
   height: 14px;
-  background: repeating-linear-gradient(
-    -45deg,
-    #facc15 0 14px,
-    #111827 14px 28px
-  );
+  background: repeating-linear-gradient(-45deg, #facc15 0 14px, #111827 14px 28px);
 }
 
 .warning-body {
@@ -233,7 +235,13 @@ onUnmounted(() => {
 .blast-flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 72%, #ffffff 0%, #fef08a 34%, #f97316 64%, transparent 82%);
+  background: radial-gradient(
+    circle at 50% 72%,
+    #ffffff 0%,
+    #fef08a 34%,
+    #f97316 64%,
+    transparent 82%
+  );
   animation: blastFlash 0.85s ease-out forwards;
 }
 
@@ -270,8 +278,14 @@ onUnmounted(() => {
   width: 100%;
   height: 44%;
   border-radius: 52% 52% 38% 38% / 64% 64% 36% 36%;
-  background: radial-gradient(circle at 50% 35%, #fef08a 0%, #fb923c 38%, #dc2626 70%, #450a0a 100%);
-  box-shadow: 0 18px 40px rgba(249, 115, 22, 0.45);
+  background: radial-gradient(
+    circle at 50% 35%,
+    #fef08a 0%,
+    #fb923c 38%,
+    #dc2626 70%,
+    #450a0a 100%
+  );
+  box-shadow: none;
 }
 
 .cloud-collar {

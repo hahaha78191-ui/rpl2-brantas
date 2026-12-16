@@ -1,19 +1,31 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
-import { students, type MemberTheme, type Student } from '@/data/classData'
-import { animateOnScroll, useGsapContext } from '@/composables/useGsapAnimations'
-import { exportGroups, type ExportFormat } from '@/utils/groupExport'
-import { playExplosionSfx, playSpecialBacksound, stopSpecialBacksound } from '@/utils/specialAudio'
+import { specialIntroAbsens, students, type MemberTheme, type Student } from '@/data/classData'
+import { ScrollSmoother } from 'gsap/ScrollSmoother'
+import { animateOnScroll, isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
+import GroupRandomizerSection from './GroupRandomizerSection.vue'
+import MusicBeatBars from './MusicBeatBars.vue'
+import {
+  playExplosionSfx,
+  playSpecialBacksound,
+  stopCardMusic,
+  stopSpecialBacksound,
+} from '@/utils/specialAudio'
 import nahidaDeco from '@/assets/spesialCard/nahida_comment_deco_transparent.png'
 import nahidaCurious from '@/assets/spesialCard/nahida_curious.png'
 import nahidaFists from '@/assets/spesialCard/nahida_fists.png'
 import nahidaFloating from '@/assets/spesialCard/nahida_floating_transparent.png'
 import nahidaWink from '@/assets/spesialCard/nahida_wink.png'
+
+import tanganNahidaAtas from '@/assets/spesialCard/nikko/tangan_nahida_atas.png'
+
+import tanganNahidaBawah from '@/assets/spesialCard/nikko/tangan_nahida_bawah.png'
 import waifuIchika from '@/assets/spesialCard/raihaan/ichika.png'
 import waifuNino from '@/assets/spesialCard/raihaan/nino.png'
 import waifuMiko from '@/assets/spesialCard/raihaan/miko.png'
 import waifuYotsuba from '@/assets/spesialCard/raihaan/yotsuba.png'
 import waifuItsuki from '@/assets/spesialCard/raihaan/itsuki.png'
+import habibHoverPhoto from '@/assets/spesialCard/habib/habibTwoSide.png'
 
 const HabibBlackholeIntro = defineAsyncComponent(() => import('./HabibBlackholeIntro.vue'))
 const ArlanNavalIntro = defineAsyncComponent(() => import('./ArlanNavalIntro.vue'))
@@ -22,7 +34,6 @@ const AnanditaMathIntro = defineAsyncComponent(() => import('./AnanditaMathIntro
 const NikkoNahidaIntro = defineAsyncComponent(() => import('./NikkoNahidaIntro.vue'))
 const AfaMailboxIntro = defineAsyncComponent(() => import('./AfaMailboxIntro.vue'))
 const FadhilSpiderverseIntro = defineAsyncComponent(() => import('./FadhilSpiderverseIntro.vue'))
-const RaihaanIsekaiIntro = defineAsyncComponent(() => import('./RaihaanIsekaiIntro.vue'))
 const LukluulRoseIntro = defineAsyncComponent(() => import('./LukluulRoseIntro.vue'))
 const NaznaSunflowerIntro = defineAsyncComponent(() => import('./NaznaSunflowerIntro.vue'))
 const ChoerulNukeIntro = defineAsyncComponent(() => import('./ChoerulNukeIntro.vue'))
@@ -30,12 +41,22 @@ const WibianLightningIntro = defineAsyncComponent(() => import('./WibianLightnin
 const AhmadLineFollowerIntro = defineAsyncComponent(() => import('./AhmadLineFollowerIntro.vue'))
 const ArkanaBinocularIntro = defineAsyncComponent(() => import('./ArkanaBinocularIntro.vue'))
 const IndiShutdownIntro = defineAsyncComponent(() => import('./IndiShutdownIntro.vue'))
+const RaihaanIsekaiIntro = defineAsyncComponent(() => import('./RaihaanIsekaiIntro.vue'))
+const DesiEclipseIntro = defineAsyncComponent(() => import('./DesiEclipseIntro.vue'))
+const FhirlySkincareIntro = defineAsyncComponent(() => import('./FhirlySkincareIntro.vue'))
+const HannaMoneyIntro = defineAsyncComponent(() => import('./HannaMoneyIntro.vue'))
+const JennyBotanicalIntro = defineAsyncComponent(() => import('./JennyBotanicalIntro.vue'))
 const GrendyRetroOsIntro = defineAsyncComponent(() => import('./GrendyRetroOsIntro.vue'))
 
-type RandomMode = 'student' | 'group'
-type GroupSplitMethod = 'by-groups' | 'by-size'
+// Jika previewStudent diisi, komponen hanya menampilkan animasi + kartu siswa tersebut
+// (tombol "Special Card" di halaman Members), tanpa panel acak & mystery box.
+const props = defineProps<{ previewStudent?: Student }>()
+const emit = defineEmits<{ close: [] }>()
 
+type RandomMode = 'student' | 'group'
 const sectionRef = ref<HTMLElement | null>(null)
+const { gsap, initGsap } = useGsapContext(() => sectionRef.value)
+const lowEnd = isLowEndDevice()
 const mode = ref<RandomMode>('student')
 
 // Mode 1: Acak Siswa (Interactive Mystery Box + Tema Portofolio)
@@ -50,6 +71,7 @@ const pickedHistory = ref<Student[]>([])
 const showWinnerBurst = ref(false)
 const showWinnerModal = ref(false)
 let rollTimer: number | null = null
+let suspenseTimer: number | null = null
 
 const getWinnerThemeVars = (t?: MemberTheme) => ({
   '--w-bg': t?.bg ?? '#0b101b',
@@ -78,6 +100,10 @@ const clearSpinTimers = () => {
     clearTimeout(rollTimer)
     rollTimer = null
   }
+  if (suspenseTimer !== null) {
+    clearTimeout(suspenseTimer)
+    suspenseTimer = null
+  }
 }
 
 const commitWinner = (winner: Student) => {
@@ -100,6 +126,28 @@ const finishSpecialIntro = () => {
   }
 }
 
+// Jalankan animasi khusus (kalau punya) lalu tampilkan kartu pemenang
+const startReveal = (winner: Student, delay: number) => {
+  openingWinner.value = winner
+
+  rollTimer = window.setTimeout(() => {
+    selectedBoxIndex.value = null
+
+    // Siswa tanpa animasi: langsung muncul kartu Selamat
+    if (!specialIntroAbsens.has(winner.absen)) {
+      commitWinner(winner)
+      return
+    }
+
+    isSpecialIntro.value = true
+    if (winner.absen !== 14) {
+      playSpecialBacksound(winner.absen)
+    }
+
+
+  }, delay)
+}
+
 const openMysteryBox = (boxIndex: number) => {
   const winner = pendingWinner.value
   if (!winner || selectedBoxIndex.value !== null) return
@@ -107,40 +155,18 @@ const openMysteryBox = (boxIndex: number) => {
   selectedBoxIndex.value = boxIndex
   isRolling.value = false
   pendingWinner.value = null
-  openingWinner.value = winner
+  startReveal(winner, specialIntroAbsens.has(winner.absen) ? 450 : 550)
+}
 
-  // Khusus Afa (#01), Ahmad (#02), Anandita (#05), Arkana (#07), Arlan (#08), Choerul (#11), Fadhil (#14), Nikko (#15), Grendy (#17), Habib (#18), Indi (#20), Lukluul (#24), Mubarok (#27), Nazna (#28), Raihaan (#32), Wibian (#36): Full-page intro
-  if (
-    winner.absen === 1 ||
-    winner.absen === 2 ||
-    winner.absen === 5 ||
-    winner.absen === 7 ||
-    winner.absen === 8 ||
-    winner.absen === 11 ||
-    winner.absen === 14 ||
-    winner.absen === 15 ||
-    winner.absen === 17 ||
-    winner.absen === 18 ||
-    winner.absen === 20 ||
-    winner.absen === 24 ||
-    winner.absen === 27 ||
-    winner.absen === 28 ||
-    winner.absen === 32 ||
-    winner.absen === 36
-  ) {
-    rollTimer = window.setTimeout(() => {
-      selectedBoxIndex.value = null
-      isSpecialIntro.value = true
-      playSpecialBacksound(winner.absen)
-    }, 450)
-    return
-  }
-
-  // Siswa lainnya: kotak bergetar singkat lalu langsung muncul kartu Selamat
-  rollTimer = window.setTimeout(() => {
-    selectedBoxIndex.value = null
-    commitWinner(winner)
-  }, 550)
+const replayPreview = () => {
+  if (!props.previewStudent) return
+  clearSpinTimers()
+  stopSpecialBacksound()
+  stopCardMusic()
+  currentPick.value = null
+  showWinnerBurst.value = false
+  showWinnerModal.value = true
+  startReveal(props.previewStudent, 0)
 }
 
 const pickRandomStudent = () => {
@@ -152,6 +178,7 @@ const pickRandomStudent = () => {
 
   clearSpinTimers()
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = true
   isSpecialIntro.value = false
   selectedBoxIndex.value = null
@@ -161,35 +188,21 @@ const pickRandomStudent = () => {
   showWinnerModal.value = true
 }
 
-// Temporary helper to preview Grendy (#17) intro + card without randomizing
-const previewGrendyIntro = () => {
-  const grendy = students.find((s) => s.absen === 17)
-  if (!grendy) return
-
-  clearSpinTimers()
-  stopSpecialBacksound()
-  isRolling.value = false
-  selectedBoxIndex.value = null
-  pendingWinner.value = null
-  openingWinner.value = grendy
-  showWinnerBurst.value = false
-  isSpecialIntro.value = true
-  showWinnerModal.value = true
-  playSpecialBacksound(grendy.absen)
-}
-
 const closeWinnerModal = () => {
   if (isSpecialIntro.value || selectedBoxIndex.value !== null) return
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = false
   pendingWinner.value = null
   openingWinner.value = null
   showWinnerModal.value = false
+  if (props.previewStudent) emit('close')
 }
 
 const resetStudentHistory = () => {
   clearSpinTimers()
   stopSpecialBacksound()
+  stopCardMusic()
   isRolling.value = false
   isSpecialIntro.value = false
   selectedBoxIndex.value = null
@@ -201,121 +214,259 @@ const resetStudentHistory = () => {
   currentPick.value = null
 }
 
-// Mode 2: Acak Kelompok + Menu Pilih + Export PNG/JPG/PDF
-const groupTitle = ref('Pembagian Kelompok XI RPL 2')
-const splitMethod = ref<GroupSplitMethod>('by-groups')
-const splitValue = ref(6)
-const selectedAbsens = ref<number[]>(students.map((s) => s.absen))
-const showStudentMenu = ref(false)
-const generatedGroups = ref<Student[][]>([])
-const copied = ref(false)
-const isExporting = ref<ExportFormat | null>(null)
-
-const selectedStudents = computed(() => {
-  const set = new Set(selectedAbsens.value)
-  return students.filter((s) => set.has(s.absen))
-})
-
-const maxSplitValue = computed(() => Math.max(2, selectedStudents.value.length))
-
-const toggleStudent = (absen: number) => {
-  if (selectedAbsens.value.includes(absen)) {
-    selectedAbsens.value = selectedAbsens.value.filter((a) => a !== absen)
-  } else {
-    selectedAbsens.value = [...selectedAbsens.value, absen]
-  }
-}
-
-const selectAllStudents = () => {
-  selectedAbsens.value = students.map((s) => s.absen)
-}
-
-const clearAllStudents = () => {
-  selectedAbsens.value = []
-}
-
-const shuffleStudents = (list: Student[]) => {
-  const arr = [...list]
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const temp = arr[i]!
-    arr[i] = arr[j]!
-    arr[j] = temp
-  }
-  return arr
-}
-
-const generateGroups = () => {
-  const pool = selectedStudents.value
-  if (pool.length < 2) {
-    generatedGroups.value = pool.length === 1 ? [[pool[0]!]] : []
+onMounted(() => {
+  if (props.previewStudent) {
+    replayPreview()
     return
   }
 
-  const clampedVal = Math.min(Math.max(2, splitValue.value || 2), pool.length)
-  splitValue.value = clampedVal
-
-  const totalGroups =
-    splitMethod.value === 'by-groups' ? clampedVal : Math.max(1, Math.ceil(pool.length / clampedVal))
-
-  const shuffled = shuffleStudents(pool)
-  const buckets: Student[][] = Array.from({ length: totalGroups }, () => [])
-
-  shuffled.forEach((student, idx) => {
-    buckets[idx % totalGroups]?.push(student)
-  })
-
-  generatedGroups.value = buckets.filter((g) => g.length > 0)
-  copied.value = false
-}
-
-const copyGroups = async () => {
-  if (generatedGroups.value.length === 0) return
-  const header = groupTitle.value.trim() || 'Pembagian Kelompok XI RPL 2'
-  const text =
-    `${header}\n\n` +
-    generatedGroups.value
-      .map(
-        (group, idx) =>
-          `Kelompok ${idx + 1} (${group.length} orang):\n` +
-          group.map((s, i) => `${i + 1}. ${s.name} (Absen ${s.displayAbsen})`).join('\n'),
-      )
-      .join('\n\n')
-
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    window.setTimeout(() => {
-      copied.value = false
-    }, 2000)
-  } catch {
-    copied.value = false
-  }
-}
-
-const handleExport = async (format: ExportFormat) => {
-  if (generatedGroups.value.length === 0 || isExporting.value) return
-  isExporting.value = format
-  try {
-    await exportGroups(format, {
-      title: groupTitle.value,
-      groups: generatedGroups.value,
-    })
-  } finally {
-    isExporting.value = null
-  }
-}
-
-const { initGsap } = useGsapContext(() => sectionRef.value)
-
-onMounted(() => {
   initGsap(() => {
     animateOnScroll('.randomizer-header', '.randomizer-header', { y: 24, duration: 0.55 })
-    animateOnScroll('.randomizer-panel', '.randomizer-panel', { y: 28, duration: 0.6 })
+    animateOnScroll('.student-panel', '.student-panel', { y: 28, duration: 0.6 })
   })
 })
 
+// ===========================================================================
+// Two-Layer Image Liquid Blob Cursor Reveal (Special Card Habib #18)
+// ===========================================================================
+const habibCardFrameRef = ref<HTMLDivElement | null>(null)
+const habibCardCanvasRef = ref<HTMLCanvasElement | null>(null)
+
+interface HabibBlobNode {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  baseR: number
+}
+
+const habibCardBlobs: HabibBlobNode[] = [{ x: 0.5, y: 0.5, vx: 0, vy: 0, baseR: 93 }]
+let habibLiquidTickerActive = false
+let habibLiquidHovering = false
+let habibPointerX = 0.5
+let habibPointerY = 0.5
+let habibRevealStrength = 0
+let habibRevealImg: HTMLImageElement | null = null
+let habibRevealLoaded = false
+let habibOffCanvas: HTMLCanvasElement | null = null
+let habibMainCtx: CanvasRenderingContext2D | null = null
+let habibOffCtx: CanvasRenderingContext2D | null = null
+
+const isHabibCardActive = computed(
+  () => showWinnerModal.value && currentPick.value?.absen === 18,
+)
+
+function loadHabibCardRevealImage() {
+  const src = habibHoverPhoto || currentPick.value?.photo || ''
+  if (!src) {
+    habibRevealImg = null
+    habibRevealLoaded = false
+    return
+  }
+  if (habibRevealImg && habibRevealImg.src === src && habibRevealLoaded) return
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.onload = () => {
+    habibRevealImg = img
+    habibRevealLoaded = true
+  }
+  img.src = src
+}
+
+function updateHabibCardPointerPos(e: PointerEvent) {
+  const frame = habibCardFrameRef.value
+  if (!frame) return
+  const rect = frame.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  habibPointerX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  habibPointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+}
+
+function onHabibCardPointerEnter(e: PointerEvent) {
+  if (!isHabibCardActive.value) return
+  updateHabibCardPointerPos(e)
+  habibLiquidHovering = true
+  for (const b of habibCardBlobs) {
+    b.x = habibPointerX
+    b.y = habibPointerY
+    b.vx = 0
+    b.vy = 0
+  }
+  startHabibLiquidLoop()
+}
+
+function onHabibCardPointerMove(e: PointerEvent) {
+  if (!isHabibCardActive.value) return
+  updateHabibCardPointerPos(e)
+  habibLiquidHovering = true
+  startHabibLiquidLoop()
+}
+
+function onHabibCardPointerLeave() {
+  habibLiquidHovering = false
+}
+
+function renderHabibCardLiquidTick(timeSec: number) {
+  const canvas = habibCardCanvasRef.value
+  const frame = habibCardFrameRef.value
+  if (!canvas || !frame || !isHabibCardActive.value) {
+    stopHabibLiquidLoop()
+    return
+  }
+
+  const rect = frame.getBoundingClientRect()
+  const w = Math.max(1, Math.round(rect.width))
+  const h = Math.max(1, Math.round(rect.height))
+  const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1 : 2)
+  const targetW = Math.round(w * dpr)
+  const targetH = Math.round(h * dpr)
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
+    habibMainCtx = null
+  }
+  if (!habibOffCanvas) {
+    habibOffCanvas = document.createElement('canvas')
+    habibOffCtx = null
+  }
+  if (habibOffCanvas.width !== targetW || habibOffCanvas.height !== targetH) {
+    habibOffCanvas.width = targetW
+    habibOffCanvas.height = targetH
+    habibOffCtx = null
+  }
+
+  const ctx = habibMainCtx ?? canvas.getContext('2d')
+  const oCtx = habibOffCtx ?? habibOffCanvas.getContext('2d')
+  if (!ctx || !oCtx) {
+    stopHabibLiquidLoop()
+    return
+  }
+  habibMainCtx = ctx
+  habibOffCtx = oCtx
+
+  const targetStrength = habibLiquidHovering ? 1 : 0
+  habibRevealStrength += (targetStrength - habibRevealStrength) * (habibLiquidHovering ? 0.16 : 0.09)
+
+  for (let i = 0; i < habibCardBlobs.length; i++) {
+    const b = habibCardBlobs[i]
+    if (!b) continue
+    const targetX = i === 0 ? habibPointerX : (habibCardBlobs[i - 1]?.x ?? habibPointerX)
+    const targetY = i === 0 ? habibPointerY : (habibCardBlobs[i - 1]?.y ?? habibPointerY)
+    const follow = i === 0 ? 0.26 : Math.max(0.11, 0.23 - i * 0.022)
+    const nx = b.x + (targetX - b.x) * follow
+    const ny = b.y + (targetY - b.y) * follow
+    b.vx = nx - b.x
+    b.vy = ny - b.y
+    b.x = nx
+    b.y = ny
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, targetW, targetH)
+
+  if (
+    habibRevealStrength > 0.01 &&
+    habibRevealImg &&
+    habibRevealLoaded &&
+    habibRevealImg.naturalWidth > 0
+  ) {
+    oCtx.setTransform(1, 0, 0, 1, 0, 0)
+    oCtx.globalCompositeOperation = 'source-over'
+    oCtx.clearRect(0, 0, targetW, targetH)
+    oCtx.scale(dpr, dpr)
+
+    const imgRatio = habibRevealImg.naturalWidth / habibRevealImg.naturalHeight
+    const boxRatio = w / h
+    let drawW = w
+    let drawH = h
+    if (imgRatio > boxRatio) {
+      drawH = h
+      drawW = h * imgRatio
+    } else {
+      drawW = w
+      drawH = w / imgRatio
+    }
+    const drawX = (w - drawW) * 0.5
+    const drawY = 0
+
+    oCtx.drawImage(habibRevealImg, drawX, drawY, drawW, drawH)
+
+    oCtx.globalCompositeOperation = 'destination-in'
+    for (let i = 0; i < habibCardBlobs.length; i++) {
+      const b = habibCardBlobs[i]
+      if (!b) continue
+      const cx = b.x * w
+      const cy = b.y * h
+      const wobble = 1 + 0.11 * Math.sin(timeSec * 5.5 + i * 1.45)
+      const speedStretch = 1 + Math.min(0.28, Math.hypot(b.vx, b.vy) * 4.5)
+      const r = b.baseR * wobble * speedStretch * habibRevealStrength
+      if (r <= 1) continue
+
+      const grad = oCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r)
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)')
+      grad.addColorStop(0.42, 'rgba(255, 255, 255, 0.88)')
+      grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.34)')
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+
+      oCtx.fillStyle = grad
+      oCtx.beginPath()
+      oCtx.arc(cx, cy, r, 0, Math.PI * 2)
+      oCtx.fill()
+    }
+    oCtx.globalCompositeOperation = 'source-over'
+
+    ctx.drawImage(habibOffCanvas, 0, 0)
+  }
+
+  if (!habibLiquidHovering && habibRevealStrength <= 0.01) {
+    stopHabibLiquidLoop()
+  }
+}
+
+function startHabibLiquidLoop() {
+  if (!habibLiquidTickerActive && isHabibCardActive.value) {
+    habibLiquidTickerActive = true
+    gsap.ticker.add(renderHabibCardLiquidTick)
+  }
+}
+
+function stopHabibLiquidLoop() {
+  if (habibLiquidTickerActive) {
+    gsap.ticker.remove(renderHabibCardLiquidTick)
+    habibLiquidTickerActive = false
+  }
+  habibLiquidHovering = false
+  habibRevealStrength = 0
+}
+
+function releaseHabibLiquidBuffers() {
+  if (habibOffCanvas) {
+    habibOffCanvas.width = 0
+    habibOffCanvas.height = 0
+    habibOffCanvas = null
+  }
+  habibOffCtx = null
+  habibMainCtx = null
+  if (habibCardCanvasRef.value) {
+    habibCardCanvasRef.value.width = 0
+    habibCardCanvasRef.value.height = 0
+  }
+}
+
+watch(isHabibCardActive, (active) => {
+  stopHabibLiquidLoop()
+  if (active) {
+    loadHabibCardRevealImage()
+  } else {
+    habibRevealImg = null
+    habibRevealLoaded = false
+    releaseHabibLiquidBuffers()
+  }
+})
+
 watch(showWinnerModal, (open) => {
+  ScrollSmoother.get()?.paused(open)
   if (typeof document !== 'undefined') {
     document.body.style.overflow = open ? 'hidden' : ''
   }
@@ -323,6 +474,11 @@ watch(showWinnerModal, (open) => {
 
 onUnmounted(() => {
   clearSpinTimers()
+  stopSpecialBacksound()
+  stopCardMusic()
+  stopHabibLiquidLoop()
+  releaseHabibLiquidBuffers()
+  ScrollSmoother.get()?.paused(false)
   if (typeof document !== 'undefined') {
     document.body.style.overflow = ''
   }
@@ -330,14 +486,22 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section id="randomizer" ref="sectionRef" class="section randomizer-section">
+  <section
+    v-if="!previewStudent"
+    id="randomizer"
+    ref="sectionRef"
+    class="section randomizer-section"
+  >
     <div class="container">
       <div class="section-header randomizer-header">
         <div class="randomizer-heading-row">
           <div>
             <span class="section-tag">Class Tools</span>
             <h2>Acak Siswa &amp; Kelompok</h2>
-            <p>Pilih siswa secara acak atau bagi kelompok otomatis dari {{ students.length }} siswa XI RPL 2.</p>
+            <p>
+              Pilih siswa secara acak atau bagi kelompok otomatis dari {{ students.length }} siswa
+              XI RPL 2.
+            </p>
           </div>
 
           <div class="mode-tabs" role="tablist" aria-label="Pilih mode pengacakan">
@@ -369,10 +533,7 @@ onUnmounted(() => {
       <div v-if="mode === 'student'" class="card randomizer-panel student-panel">
         <div class="student-stage">
           <!-- Ringkasan Terpilih Terakhir -->
-          <div
-            class="student-result-card"
-            :class="{ empty: !currentPick, burst: showWinnerBurst }"
-          >
+          <div class="student-result-card" :class="{ empty: !currentPick, burst: showWinnerBurst }">
             <template v-if="currentPick">
               <div class="picked-avatar-wrap">
                 <img
@@ -411,9 +572,7 @@ onUnmounted(() => {
               :disabled="remainingStudents.length === 0"
               @click="pickRandomStudent"
             >
-              {{
-                remainingStudents.length === 0 ? 'Semua Siswa Terpilih' : 'Buka Mystery Box'
-              }}
+              {{ remainingStudents.length === 0 ? 'Semua Siswa Terpilih' : 'Buka Mystery Box' }}
             </button>
 
             <button
@@ -423,15 +582,6 @@ onUnmounted(() => {
               @click="resetStudentHistory"
             >
               Reset ({{ pickedHistory.length }})
-            </button>
-
-            <!-- Temporary button to preview Grendy (#17) intro & card -->
-            <button
-              type="button"
-              class="btn-secondary-action"
-              @click="previewGrendyIntro"
-            >
-              Preview Grendy (Temp)
             </button>
 
             <label class="repeat-toggle">
@@ -454,167 +604,9 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Panel Acak Kelompok -->
-      <div v-else class="card randomizer-panel group-panel">
-        <div class="group-menu-grid">
-          <div class="menu-field menu-field-title">
-            <label for="group-title-input">Judul Kelompok</label>
-            <input
-              id="group-title-input"
-              v-model="groupTitle"
-              type="text"
-              class="menu-input"
-              placeholder="Contoh: Kelompok Proyek Web XI RPL 2"
-            />
-          </div>
-
-          <div class="menu-field">
-            <label for="split-method-select">Menu Pilih Pembagian</label>
-            <select id="split-method-select" v-model="splitMethod" class="menu-select">
-              <option value="by-groups">Bagi berdasarkan Jumlah Kelompok</option>
-              <option value="by-size">Bagi berdasarkan Anggota per Kelompok</option>
-            </select>
-          </div>
-
-          <div class="menu-field">
-            <label for="group-count-input">
-              {{ splitMethod === 'by-groups' ? 'Jumlah Kelompok' : 'Anggota / Kelompok' }}
-            </label>
-            <div class="stepper">
-              <button
-                type="button"
-                class="stepper-btn"
-                aria-label="Kurangi"
-                @click="splitValue = Math.max(2, splitValue - 1)"
-              >
-                −
-              </button>
-              <input
-                id="group-count-input"
-                v-model.number="splitValue"
-                type="number"
-                min="2"
-                :max="maxSplitValue"
-                class="stepper-input"
-              />
-              <button
-                type="button"
-                class="stepper-btn"
-                aria-label="Tambah"
-                @click="splitValue = Math.min(maxSplitValue, splitValue + 1)"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          <div class="menu-field">
-            <label>Peserta Terpilih</label>
-            <button
-              type="button"
-              class="btn-secondary-action student-picker-toggle"
-              @click="showStudentMenu = !showStudentMenu"
-            >
-              <span>Pilih Siswa ({{ selectedStudents.length }}/{{ students.length }})</span>
-              <span>{{ showStudentMenu ? 'Tutup' : 'Buka' }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Menu Pilih Siswa -->
-        <div v-if="showStudentMenu" class="student-picker-drawer">
-          <div class="drawer-head">
-            <span>Centang / klik siswa yang akan diikutsertakan dalam pengacakan:</span>
-            <div class="drawer-actions">
-              <button type="button" class="drawer-link" @click="selectAllStudents">Pilih Semua</button>
-              <button type="button" class="drawer-link" @click="clearAllStudents">Kosongkan</button>
-            </div>
-          </div>
-          <div class="student-chip-grid">
-            <button
-              v-for="s in students"
-              :key="s.absen"
-              type="button"
-              class="student-select-chip"
-              :class="{ selected: selectedAbsens.includes(s.absen) }"
-              @click="toggleStudent(s.absen)"
-            >
-              <span class="chip-num">{{ String(s.displayAbsen).padStart(2, '0') }}</span>
-              <span class="chip-name">{{ s.nickname }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="group-toolbar">
-          <button
-            type="button"
-            class="btn-primary-action"
-            :disabled="selectedStudents.length < 1"
-            @click="generateGroups"
-          >
-            Acak Kelompok
-          </button>
-
-          <div class="group-export-actions">
-            <button
-              type="button"
-              class="btn-secondary-action"
-              :disabled="generatedGroups.length === 0"
-              @click="copyGroups"
-            >
-              {{ copied ? 'Tersalin' : 'Salin Teks' }}
-            </button>
-            <button
-              type="button"
-              class="btn-export"
-              :disabled="generatedGroups.length === 0 || isExporting !== null"
-              @click="handleExport('png')"
-            >
-              {{ isExporting === 'png' ? '...' : 'PNG' }}
-            </button>
-            <button
-              type="button"
-              class="btn-export"
-              :disabled="generatedGroups.length === 0 || isExporting !== null"
-              @click="handleExport('jpg')"
-            >
-              {{ isExporting === 'jpg' ? '...' : 'JPG' }}
-            </button>
-            <button
-              type="button"
-              class="btn-export btn-export-pdf"
-              :disabled="generatedGroups.length === 0 || isExporting !== null"
-              @click="handleExport('pdf')"
-            >
-              {{ isExporting === 'pdf' ? '...' : 'PDF' }}
-            </button>
-          </div>
-        </div>
-
-        <div v-if="generatedGroups.length > 0" class="groups-grid">
-          <article v-for="(group, idx) in generatedGroups" :key="idx" class="group-card">
-            <header class="group-card-head">
-              <h4>Kelompok {{ idx + 1 }}</h4>
-              <span class="group-count-pill">{{ group.length }} siswa</span>
-            </header>
-            <ul class="group-member-list">
-              <li v-for="member in group" :key="member.absen" class="group-member-item">
-                <span class="member-absen">{{ String(member.displayAbsen).padStart(2, '0') }}</span>
-                <span class="member-name">{{ member.name }}</span>
-              </li>
-            </ul>
-          </article>
-        </div>
-        <p v-else class="empty-groups-msg">
-          <template v-if="selectedStudents.length < 1">
-            Pilih minimal 1 siswa pada menu <strong>Pilih Siswa</strong> untuk membuat kelompok.
-          </template>
-          <template v-else>
-            Atur menu pembagian di atas, lalu klik <strong>Acak Kelompok</strong> untuk menampilkan hasil pembagian.
-          </template>
-        </p>
-      </div>
+      <GroupRandomizerSection v-else />
     </div>
+  </section>
 
     <!-- Modal Besar Roulette Slow-Mo + Selamat & Spotlight Siswa sesuai Tema Portofolio -->
     <Teleport to="body">
@@ -628,7 +620,10 @@ onUnmounted(() => {
         @click.self="closeWinnerModal"
       >
         <!-- FASE 1: PILIH SALAH SATU MYSTERY BOX -->
-        <div v-if="isRolling || selectedBoxIndex !== null" class="winner-modal-card winner-rolling-card">
+        <div
+          v-if="isRolling || selectedBoxIndex !== null"
+          class="winner-modal-card winner-rolling-card"
+        >
           <div class="rolling-head">
             <span class="rolling-pill">MYSTERY BOX XI RPL 2</span>
             <h3>
@@ -662,20 +657,21 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- FASE 2A: FULL-PAGE SPECIAL INTROS -->
+        <!-- FASE 2A: KHUSUS GRENDY (ERROR -> WINDOWS) & HABIB (BLACKHOLE) -->
         <div
           v-else-if="isSpecialIntro && openingWinner"
           class="winner-modal-card special-welcome-card"
           :class="[
             `winner-decor-${winnerDecor}`,
             {
+
               'habib-blackhole-mode': openingWinner.absen === 18,
             },
           ]"
           :style="winnerThemeVars"
         >
           <template v-if="openingWinner.absen === 18">
-            <HabibBlackholeIntro @complete="finishSpecialIntro" />
+            <HabibBlackholeIntro :student="openingWinner" @complete="finishSpecialIntro" />
           </template>
 
           <template v-else-if="openingWinner.absen === 8">
@@ -710,10 +706,6 @@ onUnmounted(() => {
             <FadhilSpiderverseIntro :student="openingWinner" @complete="finishSpecialIntro" />
           </template>
 
-          <template v-else-if="openingWinner.absen === 32">
-            <RaihaanIsekaiIntro @complete="finishSpecialIntro" />
-          </template>
-
           <template v-else-if="openingWinner.absen === 24">
             <LukluulRoseIntro @complete="finishSpecialIntro" />
           </template>
@@ -734,6 +726,38 @@ onUnmounted(() => {
             <IndiShutdownIntro @complete="finishSpecialIntro" />
           </template>
 
+          <template v-else-if="openingWinner.absen === 32">
+            <RaihaanIsekaiIntro @complete="finishSpecialIntro" />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 12">
+            <DesiEclipseIntro @complete="finishSpecialIntro" />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 16">
+            <FhirlySkincareIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 19">
+            <HannaMoneyIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
+          </template>
+
+          <template v-else-if="openingWinner.absen === 21">
+            <JennyBotanicalIntro
+              :image-src="openingWinner.photo"
+              :full-name="openingWinner.name"
+              @complete="finishSpecialIntro"
+            />
+          </template>
+
           <template v-else-if="openingWinner.absen === 17">
             <GrendyRetroOsIntro @complete="finishSpecialIntro" />
           </template>
@@ -752,6 +776,7 @@ onUnmounted(() => {
               'has-raihaan-card': currentPick.absen === 32,
               'has-ahmad-racing': currentPick.absen === 2,
               'has-anandita-moon': currentPick.absen === 5,
+              'has-habib-card': currentPick.absen === 18,
               'has-grendy-win31': currentPick.absen === 17,
             },
           ]"
@@ -787,13 +812,48 @@ onUnmounted(() => {
               </svg>
 
               <svg class="am-rose-svg" viewBox="0 0 160 140" fill="none">
-                <path d="M80 112 C56 104, 24 88, 12 66 C36 68, 60 80, 80 104 Z" fill="#27272a" stroke="#e4e4e7" stroke-width="1.4" />
-                <path d="M80 112 C104 104, 136 88, 148 66 C124 68, 100 80, 80 104 Z" fill="#27272a" stroke="#e4e4e7" stroke-width="1.4" />
-                <path d="M80 108 C50 92, 30 66, 28 38 C52 52, 68 74, 80 102 Z" fill="#3f3f46" stroke="#e4e4e7" stroke-width="1.4" />
-                <path d="M80 108 C110 92, 130 66, 132 38 C108 52, 92 74, 80 102 Z" fill="#3f3f46" stroke="#e4e4e7" stroke-width="1.4" />
-                <path d="M80 106 C56 84, 48 56, 54 28 C70 46, 76 72, 80 102 Z" fill="#52525b" stroke="#f4f4f5" stroke-width="1.3" />
-                <path d="M80 106 C104 84, 112 56, 106 28 C90 46, 84 72, 80 102 Z" fill="#52525b" stroke="#f4f4f5" stroke-width="1.3" />
-                <path d="M80 106 C66 80, 66 48, 80 20 C94 48, 94 80, 80 106 Z" fill="#09090b" stroke="#f8fafc" stroke-width="1.5" />
+                <path
+                  d="M80 112 C56 104, 24 88, 12 66 C36 68, 60 80, 80 104 Z"
+                  fill="#27272a"
+                  stroke="#e4e4e7"
+                  stroke-width="1.4"
+                />
+                <path
+                  d="M80 112 C104 104, 136 88, 148 66 C124 68, 100 80, 80 104 Z"
+                  fill="#27272a"
+                  stroke="#e4e4e7"
+                  stroke-width="1.4"
+                />
+                <path
+                  d="M80 108 C50 92, 30 66, 28 38 C52 52, 68 74, 80 102 Z"
+                  fill="#3f3f46"
+                  stroke="#e4e4e7"
+                  stroke-width="1.4"
+                />
+                <path
+                  d="M80 108 C110 92, 130 66, 132 38 C108 52, 92 74, 80 102 Z"
+                  fill="#3f3f46"
+                  stroke="#e4e4e7"
+                  stroke-width="1.4"
+                />
+                <path
+                  d="M80 106 C56 84, 48 56, 54 28 C70 46, 76 72, 80 102 Z"
+                  fill="#52525b"
+                  stroke="#f4f4f5"
+                  stroke-width="1.3"
+                />
+                <path
+                  d="M80 106 C104 84, 112 56, 106 28 C90 46, 84 72, 80 102 Z"
+                  fill="#52525b"
+                  stroke="#f4f4f5"
+                  stroke-width="1.3"
+                />
+                <path
+                  d="M80 106 C66 80, 66 48, 80 20 C94 48, 94 80, 80 106 Z"
+                  fill="#09090b"
+                  stroke="#f8fafc"
+                  stroke-width="1.5"
+                />
               </svg>
 
               <svg class="am-crow-svg" viewBox="0 0 140 90" fill="none">
@@ -842,38 +902,8 @@ onUnmounted(() => {
           <template v-if="currentPick.absen === 15">
             <div class="nikko-ornaments-layer" aria-hidden="true">
               <!-- Tangan kiri-atas bentuk L (jempol & telunjuk membingkai) -->
-              <svg class="anime-hand-l anime-hand-tl" viewBox="0 0 220 150" fill="none">
-                <g transform="translate(0, 150) scale(1, -1)">
-                  <path
-                    d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-                    fill="#fde6d8"
-                    stroke="#3b2618"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-                  <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-                  <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-                </g>
-              </svg>
-
-              <!-- Tangan kanan-bawah bentuk L (jempol & telunjuk membingkai) -->
-              <svg class="anime-hand-l anime-hand-br" viewBox="0 0 220 150" fill="none">
-                <g transform="translate(220, 0) scale(-1, 1)">
-                  <path
-                    d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-                    fill="#fde6d8"
-                    stroke="#3b2618"
-                    stroke-width="2.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-                  <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-                  <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-                </g>
-              </svg>
+              <img :src="tanganNahidaAtas" alt="" class="anime-hand-l anime-hand-tl" />
+              <img :src="tanganNahidaBawah" alt="" class="anime-hand-l anime-hand-br" />
 
               <!-- Berbagai ornamen dari src/assets/spesialCard -->
               <img :src="nahidaDeco" alt="" class="nikko-orn nikko-orn-deco" />
@@ -883,9 +913,41 @@ onUnmounted(() => {
               <img :src="nahidaFists" alt="" class="nikko-orn nikko-orn-fists" />
             </div>
           </template>
+          <!-- Ornamen Langit Malam, Konstelasi V & Siluet Kota Khusus Habib (#18) -->
+          <template v-if="currentPick.absen === 18">
+            <div class="habib-card-ornaments" aria-hidden="true">
+              <svg class="hc-sky-svg" viewBox="0 0 760 540" preserveAspectRatio="xMidYMid slice" fill="none">
+                <g fill="#F8FAFC" opacity="0.65">
+                  <circle cx="72" cy="58" r="1.4" />
+                  <circle cx="154" cy="112" r="1.1" fill="#CFE5FF" />
+                  <circle cx="235" cy="46" r="1.7" fill="#FDE68A" />
+                  <circle cx="530" cy="52" r="1.5" fill="#CFE5FF" />
+                  <circle cx="624" cy="98" r="1.3" />
+                  <circle cx="690" cy="64" r="1.8" fill="#FDE68A" />
+                  <circle cx="110" cy="210" r="1.2" />
+                  <circle cx="660" cy="220" r="1.2" fill="#FFE7C4" />
+                </g>
+                <g opacity="0.45">
+                  <path d="M295 44 L336 68 L380 112 L424 68 L465 44" stroke="#93C5FD" stroke-width="1.3" />
+                  <circle cx="295" cy="44" r="2.2" fill="#E0F2FE" />
+                  <circle cx="336" cy="68" r="2" fill="#E0F2FE" />
+                  <circle cx="380" cy="112" r="2.6" fill="#FDE68A" />
+                  <circle cx="424" cy="68" r="2" fill="#E0F2FE" />
+                  <circle cx="465" cy="44" r="2.2" fill="#E0F2FE" />
+                </g>
+                <g fill="#0A101E" opacity="0.55">
+                  <rect x="0" y="425" width="76" height="115" />
+                  <rect x="86" y="450" width="68" height="90" />
+                  <rect x="604" y="446" width="72" height="94" />
+                  <rect x="684" y="420" width="76" height="120" />
+                </g>
+              </svg>
+            </div>
+          </template>
+
           <!-- Efek Dekorasi Tema Portofolio Siswa -->
           <div class="winner-decor-layer" aria-hidden="true">
-            <template v-if="winnerDecor === 'cosmic'">
+            <template v-if="winnerDecor === 'cosmic' && currentPick.absen !== 18">
               <span class="w-orb w-orb-1"></span>
               <span class="w-orb w-orb-2"></span>
             </template>
@@ -894,10 +956,10 @@ onUnmounted(() => {
               <span class="w-corner w-corner-tl"></span>
               <span class="w-corner w-corner-br"></span>
             </template>
-            <template v-else-if="winnerDecor === 'retro' && currentPick.absen !== 17">
+            <template v-else-if="winnerDecor === 'retro'">
               <div class="w-retro-bar">
-                <span>PORTRAIT.TXT - [{{ currentPick.nickname.toUpperCase() }}]</span>
-                <span>▼ ▲</span>
+                <span>C:\XI_RPL_2\{{ currentPick.nickname.toUpperCase() }}.EXE</span>
+                <span>_ □ ×</span>
               </div>
             </template>
             <template v-else-if="winnerDecor === 'terminal'">
@@ -929,7 +991,7 @@ onUnmounted(() => {
                   type="button"
                   class="gw31-sys-btn gw31-close-btn"
                   aria-label="Tutup"
-                  @click="showWinnerModal = false"
+                  @click="closeWinnerModal"
                 >
                   ×
                 </button>
@@ -948,7 +1010,7 @@ onUnmounted(() => {
             type="button"
             class="winner-close-btn"
             aria-label="Tutup"
-            @click="showWinnerModal = false"
+            @click="closeWinnerModal"
           >
             ×
           </button>
@@ -983,13 +1045,16 @@ onUnmounted(() => {
 
             <div class="raihaan-details">
               <div class="winner-pills-row">
-                <span class="winner-congrats-pill">SELAMAT! KAMU TERPILIH</span>
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
                 <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
                   SPECIAL PORTFOLIO
                 </span>
               </div>
               <span class="winner-absen-tag">
-                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} · {{ currentPick.nickname }}
+                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} ·
+                {{ currentPick.nickname }}
               </span>
               <h2 class="winner-fullname">{{ currentPick.name }}</h2>
               <p class="winner-role-line">{{ currentPick.role }}</p>
@@ -1008,10 +1073,10 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="winner-btn-primary"
-                  :disabled="remainingStudents.length === 0"
-                  @click="pickRandomStudent()"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
                 >
-                  Acak Lagi
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
                 </button>
                 <a
                   v-if="currentPick.portfolio"
@@ -1022,11 +1087,81 @@ onUnmounted(() => {
                 >
                   Lihat Portofolio
                 </a>
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layout Khusus Habib (#18): Gambar di Tengah + Two Images Mouse Follower Mask Reveal -->
+          <div v-else-if="currentPick.absen === 18" class="habib-center-layout">
+            <div
+              ref="habibCardFrameRef"
+              class="habib-card-portrait-frame"
+              @pointerenter="onHabibCardPointerEnter"
+              @pointerdown="onHabibCardPointerEnter"
+              @pointermove="onHabibCardPointerMove"
+              @pointerleave="onHabibCardPointerLeave"
+            >
+              <img
+                :src="currentPick.photo"
+                :alt="currentPick.name"
+                decoding="async"
+                class="winner-portrait-img"
+              />
+              <canvas
+                ref="habibCardCanvasRef"
+                class="habib-card-liquid-canvas"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div class="habib-card-details">
+              <div class="winner-pills-row">
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
+                <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
+                  SPECIAL PORTFOLIO
+                </span>
+              </div>
+              <span class="winner-absen-tag">
+                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} ·
+                {{ currentPick.nickname }}
+              </span>
+              <h2 class="winner-fullname">{{ currentPick.name }}</h2>
+              <p class="winner-role-line">{{ currentPick.role }}</p>
+
+              <p v-if="currentPick.theme?.signature" class="winner-signature">
+                “{{ currentPick.theme.signature }}”
+              </p>
+
+              <div v-if="currentPick.theme?.tags?.length" class="winner-tags">
+                <span v-for="tag in currentPick.theme.tags" :key="tag" class="winner-tag-chip">
+                  {{ tag }}
+                </span>
+              </div>
+
+              <div class="winner-modal-actions">
                 <button
                   type="button"
-                  class="winner-btn-secondary"
-                  @click="showWinnerModal = false"
+                  class="winner-btn-primary"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
                 >
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
+                </button>
+                <a
+                  v-if="currentPick.portfolio"
+                  :href="currentPick.portfolio"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="winner-btn-secondary"
+                >
+                  Lihat Portofolio
+                </a>
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
                   Tutup
                 </button>
               </div>
@@ -1048,13 +1183,16 @@ onUnmounted(() => {
 
             <div class="winner-details">
               <div class="winner-pills-row">
-                <span class="winner-congrats-pill">SELAMAT! KAMU TERPILIH</span>
+                <span class="winner-congrats-pill">
+                  {{ previewStudent ? 'SPECIAL CARD' : 'SELAMAT! KAMU TERPILIH' }}
+                </span>
                 <span v-if="isSpecialPortfolioWinner" class="winner-special-pill">
                   SPECIAL PORTFOLIO
                 </span>
               </div>
               <span class="winner-absen-tag">
-                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} · {{ currentPick.nickname }}
+                ABSEN {{ String(currentPick.displayAbsen).padStart(2, '0') }} ·
+                {{ currentPick.nickname }}
               </span>
               <h2 class="winner-fullname">{{ currentPick.name }}</h2>
               <p class="winner-role-line">{{ currentPick.role }}</p>
@@ -1073,10 +1211,10 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="winner-btn-primary"
-                  :disabled="remainingStudents.length === 0"
-                  @click="pickRandomStudent()"
+                  :disabled="!previewStudent && remainingStudents.length === 0"
+                  @click="previewStudent ? replayPreview() : pickRandomStudent()"
                 >
-                  Acak Lagi
+                  {{ previewStudent ? 'Putar Ulang' : 'Acak Lagi' }}
                 </button>
                 <a
                   v-if="currentPick.portfolio"
@@ -1087,11 +1225,7 @@ onUnmounted(() => {
                 >
                   Lihat Portofolio
                 </a>
-                <button
-                  type="button"
-                  class="winner-btn-secondary"
-                  @click="showWinnerModal = false"
-                >
+                <button type="button" class="winner-btn-secondary" @click="closeWinnerModal">
                   Tutup
                 </button>
               </div>
@@ -1099,8 +1233,9 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
+      <!-- Efek beat mengikuti lagu di kartu Nikko -->
+      <MusicBeatBars v-if="showWinnerModal && !isSpecialIntro && currentPick?.absen === 15" />
     </Teleport>
-  </section>
 </template>
 
 <style scoped>
@@ -1135,7 +1270,9 @@ onUnmounted(() => {
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .mode-tab.active {
@@ -1248,7 +1385,9 @@ onUnmounted(() => {
   border-radius: 14px;
   background: #080b10;
   border: 1px solid rgba(56, 189, 248, 0.28);
-  transition: border-color 0.2s ease, box-shadow 0.3s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.3s ease;
 }
 
 .student-result-card.burst {
@@ -1388,7 +1527,9 @@ onUnmounted(() => {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.2s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.2s ease;
 }
 
 .btn-primary-action:hover:not(:disabled) {
@@ -1606,7 +1747,10 @@ onUnmounted(() => {
   font: inherit;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .student-select-chip.selected {
@@ -1639,23 +1783,54 @@ onUnmounted(() => {
   gap: 0.55rem;
 }
 
+.groups-ready-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #343a3f;
+  border-radius: 12px;
+  background: #101316;
+}
+
+.groups-ready-panel > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.groups-ready-panel strong {
+  color: #e6e9eb;
+  font-size: 0.92rem;
+}
+
+.groups-ready-panel span {
+  color: #9da5ab;
+  font-size: 0.82rem;
+}
+
 .btn-export {
   padding: 0.68rem 0.95rem;
   border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  background: rgba(15, 23, 42, 0.75);
-  color: #7dd3fc;
+  border: 1px solid #454d53;
+  background: #191d20;
+  color: #c4cacf;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .btn-export:hover:not(:disabled) {
-  background: #0284c7;
-  border-color: #38bdf8;
-  color: #ffffff;
+  background: #292f33;
+  border-color: #747d83;
+  color: #f0f2f3;
 }
 
 .btn-export:disabled {
@@ -1664,27 +1839,41 @@ onUnmounted(() => {
 }
 
 .btn-export-pdf {
-  border-color: rgba(244, 63, 94, 0.42);
-  color: #fda4af;
+  border-color: #55484a;
+  color: #d0b9bb;
 }
 
 .btn-export-pdf:hover:not(:disabled) {
-  background: #e11d48;
-  border-color: #fb7185;
-  color: #ffffff;
+  background: #3a3032;
+  border-color: #766366;
+  color: #f0e5e6;
 }
 
 .groups-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1rem;
+  perspective: 1000px;
 }
 
 .group-card {
+  --group-accent: #38bdf8;
+  position: relative;
+  min-width: 0;
   padding: 1rem 1.1rem;
   border-radius: 14px;
   background: #080b10;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--group-accent) 42%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--group-accent) 12%, transparent);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.is-celebrating .group-card {
+  border-color: var(--group-accent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--group-accent) 25%, transparent);
 }
 
 .group-card-head {
@@ -1694,43 +1883,297 @@ onUnmounted(() => {
   gap: 0.5rem;
   padding-bottom: 0.65rem;
   margin-bottom: 0.65rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--group-accent) 26%, transparent);
 }
 
 .group-card-head h4 {
   margin: 0;
   font-size: 0.98rem;
-  color: #ffffff;
+  color: var(--group-accent);
 }
 
 .group-count-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #38bdf8;
+  color: color-mix(in srgb, var(--group-accent) 78%, white);
 }
 
 .group-member-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 0.65rem;
 }
 
 .group-member-item {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  position: relative;
+  min-width: 0;
+  height: 108px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.member-card-tilt,
+.member-card-inner,
+.member-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+}
+
+.member-card-tilt {
+  transform: rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+  transform-style: preserve-3d;
+  transition: transform 0.16s ease-out;
+}
+
+.member-card-inner {
+  transform-style: preserve-3d;
+}
+
+.member-card-face {
   display: flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  font-size: 0.85rem;
-  color: #e2e8f0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--group-accent) 72%, transparent);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.member-card-back {
+  align-items: center;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--group-accent) 15%, transparent),
+      transparent 58%
+    ),
+    repeating-linear-gradient(45deg, transparent 0 8px, rgba(255, 255, 255, 0.025) 8px 9px), #080d17;
+  box-shadow:
+    inset 0 0 18px color-mix(in srgb, var(--group-accent) 16%, transparent),
+    0 0 12px color-mix(in srgb, var(--group-accent) 16%, transparent);
+}
+
+.member-card-back::before,
+.member-card-back::after {
+  position: absolute;
+  width: 70%;
+  height: 1px;
+  content: '';
+  background: color-mix(in srgb, var(--group-accent) 38%, transparent);
+  transform: rotate(45deg);
+}
+
+.member-card-back::after {
+  transform: rotate(-45deg);
+}
+
+.member-card-back span {
+  z-index: 1;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--group-accent) 68%, transparent);
+  border-radius: 50%;
+  background: #09111d;
+  color: var(--group-accent);
+  font-size: 1.35rem;
+  font-weight: 800;
+  box-shadow: 0 0 15px color-mix(in srgb, var(--group-accent) 30%, transparent);
+}
+
+.member-card-front {
+  gap: 0.2rem;
+  background: linear-gradient(145deg, #121b2a, #080b10 78%);
+  color: #f8fafc;
+  transform: rotateY(180deg);
+}
+
+.member-card-badge {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--group-accent);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .member-absen {
+  color: #94a3b8;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  flex: 0 0 auto;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.member-name {
+  display: -webkit-box;
+  width: 100%;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.member-card-front::after {
+  position: absolute;
+  inset: -50% -80%;
+  z-index: 1;
+  pointer-events: none;
+  content: '';
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.5) 49%,
+    transparent 56%
+  );
+  transform: translateX(-80%) rotate(9deg);
+}
+
+.group-member-item.is-open .member-card-front::after {
+  animation: card-sheen 0.8s 0.08s ease-out both;
+}
+
+.group-member-item.is-open:hover .member-card-tilt {
+  transform: translateY(-4px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+}
+
+.group-member-item.is-open:hover .member-card-front {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--group-accent) 26%, transparent);
+}
+
+.group-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.group-confetti span {
+  position: absolute;
+  top: 54%;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--confetti-color, #38bdf8);
+  animation: confetti-burst 0.72s var(--confetti-delay, 0s) ease-out both;
+}
+
+.group-confetti span:nth-child(6n + 1) {
+  --confetti-color: #38bdf8;
+  --confetti-delay: 0s;
+}
+.group-confetti span:nth-child(6n + 2) {
+  --confetti-color: #fb7185;
+  --confetti-delay: 0.025s;
+}
+.group-confetti span:nth-child(6n + 3) {
+  --confetti-color: #fbbf24;
+  --confetti-delay: 0.05s;
+}
+.group-confetti span:nth-child(6n + 4) {
+  --confetti-color: #a78bfa;
+  --confetti-delay: 0.075s;
+}
+.group-confetti span:nth-child(6n + 5) {
+  --confetti-color: #34d399;
+  --confetti-delay: 0.1s;
+}
+.group-confetti span:nth-child(odd) {
+  left: 0;
+}
+.group-confetti span:nth-child(even) {
+  right: 0;
+}
+
+.group-confetti span:nth-child(4n + 1) {
+  --confetti-x: 145px;
+  --confetti-y: -105px;
+}
+.group-confetti span:nth-child(4n + 2) {
+  --confetti-x: -145px;
+  --confetti-y: -135px;
+}
+.group-confetti span:nth-child(4n + 3) {
+  --confetti-x: 220px;
+  --confetti-y: -70px;
+}
+.group-confetti span:nth-child(4n) {
+  --confetti-x: -220px;
+  --confetti-y: -85px;
+}
+
+.is-celebrating-groups {
+  animation: group-screen-shake 0.38s ease-in-out;
+}
+
+@keyframes card-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-80%) rotate(9deg);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(80%) rotate(9deg);
+  }
+}
+
+@keyframes confetti-burst {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--confetti-x), var(--confetti-y)) rotate(330deg);
+  }
+}
+
+@keyframes group-screen-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+  75% {
+    transform: translateX(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-member-item,
+  .member-card-tilt,
+  .member-card-front::after,
+  .group-confetti span,
+  .is-celebrating-groups {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .empty-groups-msg {
@@ -1768,7 +2211,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  overflow-y: auto;
+  overflow: hidden auto; /* ornamen kartu tidak boleh bikin geser ke samping */
   background: rgba(0, 0, 0, 0.84);
   backdrop-filter: blur(12px);
   animation: backdrop-fade 0.25s ease-out;
@@ -1804,7 +2247,11 @@ onUnmounted(() => {
   border: 1px solid rgba(56, 189, 248, 0.28);
   background: rgba(15, 23, 42, 0.55);
   cursor: pointer;
-  transition: transform 0.22s ease, border-color 0.22s ease, opacity 0.25s ease, box-shadow 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    opacity 0.25s ease,
+    box-shadow 0.22s ease;
 }
 
 .mystery-pick-box:hover:not(:disabled) {
@@ -1931,7 +2378,9 @@ onUnmounted(() => {
 .winner-decor-neobrutal {
   border-radius: 12px;
   border-width: 3px;
-  box-shadow: 10px 10px 0 var(--w-accent), 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    10px 10px 0 var(--w-accent),
+    0 24px 60px rgba(0, 0, 0, 0.6);
   animation: modal-pop-neo 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -2085,18 +2534,54 @@ onUnmounted(() => {
   animation: confetti-burst 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.c-1 { --dx: -240px; --dy: -150px; }
-.c-2 { --dx: 220px; --dy: -160px; }
-.c-3 { --dx: -180px; --dy: 140px; }
-.c-4 { --dx: 210px; --dy: 150px; }
-.c-5 { --dx: -290px; --dy: 20px; }
-.c-6 { --dx: 290px; --dy: -10px; }
-.c-7 { --dx: -90px; --dy: -190px; }
-.c-8 { --dx: 110px; --dy: -180px; }
-.c-9 { --dx: -110px; --dy: 170px; }
-.c-10 { --dx: 130px; --dy: 170px; }
-.c-11 { --dx: -260px; --dy: -80px; }
-.c-12 { --dx: 260px; --dy: 80px; }
+.c-1 {
+  --dx: -240px;
+  --dy: -150px;
+}
+.c-2 {
+  --dx: 220px;
+  --dy: -160px;
+}
+.c-3 {
+  --dx: -180px;
+  --dy: 140px;
+}
+.c-4 {
+  --dx: 210px;
+  --dy: 150px;
+}
+.c-5 {
+  --dx: -290px;
+  --dy: 20px;
+}
+.c-6 {
+  --dx: 290px;
+  --dy: -10px;
+}
+.c-7 {
+  --dx: -90px;
+  --dy: -190px;
+}
+.c-8 {
+  --dx: 110px;
+  --dy: -180px;
+}
+.c-9 {
+  --dx: -110px;
+  --dy: 170px;
+}
+.c-10 {
+  --dx: 130px;
+  --dy: 170px;
+}
+.c-11 {
+  --dx: -260px;
+  --dy: -80px;
+}
+.c-12 {
+  --dx: 260px;
+  --dy: 80px;
+}
 
 @keyframes confetti-burst {
   0% {
@@ -2244,10 +2729,14 @@ onUnmounted(() => {
 @keyframes special-border-pulse {
   0%,
   100% {
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 36px var(--w-ghost);
+    box-shadow:
+      0 28px 80px rgba(0, 0, 0, 0.65),
+      0 0 36px var(--w-ghost);
   }
   50% {
-    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.7), 0 0 72px var(--w-accent);
+    box-shadow:
+      0 28px 90px rgba(0, 0, 0, 0.7),
+      0 0 72px var(--w-accent);
   }
 }
 
@@ -2628,6 +3117,27 @@ onUnmounted(() => {
   padding: clamp(2rem, 4vw, 2.8rem);
 }
 
+/* Kartu ini overflow: visible, jadi kilau digeser lewat background (bukan transform)
+   supaya tidak keluar kartu dan memunculkan scrollbar horizontal */
+.winner-modal-card.has-nikko-card.has-portfolio-special::before {
+  inset: 0;
+  border-radius: inherit;
+  transform: none;
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation-name: nikko-shimmer-sweep;
+}
+
+@keyframes nikko-shimmer-sweep {
+  0% {
+    background-position: 180% 0;
+  }
+  55%,
+  100% {
+    background-position: -80% 0;
+  }
+}
+
 .nikko-ornaments-layer {
   position: absolute;
   inset: 0;
@@ -2637,21 +3147,38 @@ onUnmounted(() => {
 
 .anime-hand-l {
   position: absolute;
-  width: clamp(86px, 12vw, 122px);
   height: auto;
-  filter: drop-shadow(0 8px 16px rgba(34, 63, 45, 0.3));
 }
 
 .anime-hand-tl {
-  top: -28px;
-  left: -26px;
+  top: -34px;
+  left: -56px;
+  width: clamp(104px, 15vw, 170px);
+  /* pangkal lengan memudar supaya potongannya tidak kaku */
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
   animation: hand-frame-tl 2.6s ease-in-out infinite;
 }
 
 .anime-hand-br {
-  bottom: -28px;
-  right: -26px;
+  right: -44px;
+  bottom: -40px;
+  width: clamp(96px, 13vw, 150px);
+  mask-image: linear-gradient(135deg, #000 72%, transparent 96%);
   animation: hand-frame-br 2.6s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  .anime-hand-tl {
+    top: -30px;
+    left: -22px;
+    width: 100px;
+  }
+
+  .anime-hand-br {
+    right: -14px;
+    bottom: -44px;
+    width: 92px;
+  }
 }
 
 @keyframes hand-frame-tl {
@@ -2746,6 +3273,7 @@ onUnmounted(() => {
 .special-welcome-card {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;
   border-radius: 0 !important;
   border: 0 !important;
@@ -2760,6 +3288,181 @@ onUnmounted(() => {
 .habib-blackhole-mode {
   padding: 0 !important;
   background: #030306 !important;
+}
+
+.grendy-error-mode {
+  background: #0c0407 !important;
+  border-color: #ef4444 !important;
+  animation: grendy-shake 0.16s infinite;
+}
+
+@keyframes grendy-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, 2px);
+  }
+  50% {
+    transform: translate(3px, -2px);
+  }
+  75% {
+    transform: translate(-2px, -1px);
+  }
+}
+
+.grendy-error-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+}
+
+.error-code {
+  padding: 0.25rem 0.75rem;
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.error-glitch-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  color: #f87171;
+  text-shadow:
+    2px 0 #38bdf8,
+    -2px 0 #ef4444;
+}
+
+.error-log {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #fecaca;
+  text-align: left;
+}
+
+.grendy-windows-mode {
+  background: #008080 !important;
+  border-color: #ffffff !important;
+  animation: modal-pop-default 0.25s ease-out;
+}
+
+.grendy-windows-boot {
+  width: min(480px, 90vw);
+}
+
+.win95-taskbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  padding: 0 0.6rem;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.win95-start {
+  padding: 0.18rem 0.65rem;
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  color: #000000;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.win95-task-item {
+  padding: 0.18rem 0.65rem;
+  background: #dcdcdc;
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  color: #111111;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.win95-window {
+  background: #c0c0c0;
+  color: #111111;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+  text-align: left;
+}
+
+.win95-titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.38rem 0.65rem;
+  background: #000080;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.win95-body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.win95-status {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #000080;
+}
+
+.win95-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #222222;
+}
+
+.win95-progress {
+  width: 100%;
+  height: 16px;
+  margin-top: 0.4rem;
+  background: #ffffff;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  overflow: hidden;
+}
+
+.win95-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #000080;
+  animation: win95-load 1.35s steps(12, end) forwards;
+}
+
+@keyframes win95-load {
+  to {
+    width: 100%;
+  }
 }
 
 .mystery-box-stage {
@@ -2964,7 +3667,8 @@ onUnmounted(() => {
 
 /* Desain Kartu Khusus Anandita (#05): Bulan, Mawar Hitam-Abu & Gagak */
 .has-anandita-moon {
-  background: radial-gradient(circle at 82% 18%, rgba(148, 163, 184, 0.22), transparent 46%),
+  background:
+    radial-gradient(circle at 82% 18%, rgba(148, 163, 184, 0.22), transparent 46%),
     linear-gradient(155deg, #070a11 0%, #101624 52%, #05070c 100%) !important;
   border: 1.5px solid rgba(226, 232, 240, 0.42) !important;
   box-shadow:
@@ -3047,6 +3751,146 @@ onUnmounted(() => {
     opacity: 0.85;
     transform: scale(1.15);
   }
+}
+
+/* Tema & Layout Khusus Habib (#18): Lupin Red Night Sky + Centered Two-Image Reveal */
+.winner-modal-card.has-habib-card {
+  --w-bg: #040712;
+  --w-surface: #0b132b;
+  --w-text: #f1f5f9;
+  --w-muted: #94a3b8;
+  --w-accent: #dc2626;
+  --w-accent-text: #ffffff;
+  --w-border: rgba(239, 68, 68, 0.52);
+  --w-ghost: rgba(220, 38, 38, 0.16);
+  width: min(620px, 100%);
+  padding: clamp(1.35rem, 3vw, 2rem);
+  background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%) !important;
+  border: 2px solid #991b1b !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(239, 35, 35, 0.35);
+}
+
+.winner-modal-card.has-habib-card .winner-close-btn {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(11, 19, 43, 0.85);
+  color: #f1f5f9;
+}
+
+.winner-modal-card.has-habib-card .winner-close-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.habib-card-ornaments {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.hc-sky-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.habib-center-layout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.1rem;
+}
+
+.habib-card-portrait-frame {
+  position: relative;
+  width: clamp(190px, 42vw, 245px);
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(239, 68, 68, 0.65);
+  background: #040712;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    0 0 0 4px rgba(153, 27, 27, 0.22);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.habib-card-portrait-frame .winner-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.habib-card-liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.habib-card-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.habib-center-layout .winner-pills-row,
+.habib-center-layout .winner-tags,
+.habib-center-layout .winner-modal-actions {
+  justify-content: center;
+}
+
+.winner-modal-card.has-habib-card .winner-congrats-pill {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.winner-modal-card.has-habib-card .winner-special-pill {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde047;
+}
+
+.winner-modal-card.has-habib-card .winner-absen-tag {
+  color: #f87171;
+}
+
+.winner-modal-card.has-habib-card .winner-tag-chip {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(11, 19, 43, 0.72);
+  color: #e2e8f0;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-primary {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-primary:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-secondary {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(11, 19, 43, 0.75);
+  color: #f1f5f9;
+}
+
+.winner-modal-card.has-habib-card .winner-btn-secondary:hover {
+  background: rgba(220, 38, 38, 0.22);
 }
 
 /* Desain Kartu Khusus Grendy (#17): Windows 3.1 CRT Window */

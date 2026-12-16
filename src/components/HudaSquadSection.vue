@@ -183,7 +183,7 @@ onMounted(() => {
             <img
               :src="item.student.photo"
               :alt="item.student.name"
-              loading="lazy"
+              loading="eager"
               decoding="async"
               class="roster-photo"
             />

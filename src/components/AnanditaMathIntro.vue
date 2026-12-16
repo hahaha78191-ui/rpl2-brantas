@@ -31,14 +31,32 @@ onMounted(() => {
     })
 
     // Transisi masuk halus
-    tl.fromTo('.gothic-fadein', { opacity: 1 }, { opacity: 0, duration: 0.55, ease: 'power2.out' }, 0)
+    tl.fromTo(
+      '.gothic-fadein',
+      { opacity: 1 },
+      { opacity: 0, duration: 0.55, ease: 'power2.out' },
+      0,
+    )
 
     // Atmosfer berlapis: parallax awan badai, kabut tanah bergeser, denyut halo bulan & partikel abu perak melayang
     tl.fromTo('.cloud-a', { xPercent: -4 }, { xPercent: 5, duration: 5.0, ease: 'sine.inOut' }, 0)
       .fromTo('.cloud-b', { xPercent: 4 }, { xPercent: -5, duration: 5.0, ease: 'sine.inOut' }, 0)
-      .fromTo('.ground-mist', { xPercent: -6 }, { xPercent: 6, duration: 5.0, ease: 'sine.inOut' }, 0)
-      .to('.moon-halo', { scale: 1.09, opacity: 0.92, duration: 2.3, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 0)
-      .to('.floating-mote', { y: -38, opacity: 0.72, duration: 4.8, stagger: 0.08, ease: 'sine.inOut' }, 0)
+      .fromTo(
+        '.ground-mist',
+        { xPercent: -6 },
+        { xPercent: 6, duration: 5.0, ease: 'sine.inOut' },
+        0,
+      )
+      .to(
+        '.moon-halo',
+        { scale: 1.09, opacity: 0.92, duration: 2.3, repeat: 1, yoyo: true, ease: 'sine.inOut' },
+        0,
+      )
+      .to(
+        '.floating-mote',
+        { y: -38, opacity: 0.72, duration: 4.8, stagger: 0.08, ease: 'sine.inOut' },
+        0,
+      )
 
     // Kamera mulai dari kiri menyorot pohon gothic & burung gagak (0-0.65s), lalu mengikuti terbang ke bulan
     tl.fromTo(
@@ -49,12 +67,11 @@ onMounted(() => {
     )
 
     // Burung gagak bertengger di dahan pohon (0-0.65s), lalu lepas landas terbang ke tengah bulan
-    tl.set('.crow-flight', { x: '-26vw', y: '0vh', scale: 0.9, rotation: -4, opacity: 1 }, 0)
-      .to(
-        '.crow-flight',
-        { x: -92, y: -42, scale: 0.92, rotation: 4, duration: 2.15, ease: 'power2.out' },
-        0.65,
-      )
+    tl.set('.crow-flight', { x: '-26vw', y: '0vh', scale: 0.9, rotation: -4, opacity: 1 }, 0).to(
+      '.crow-flight',
+      { x: -92, y: -42, scale: 0.92, rotation: 4, duration: 2.15, ease: 'power2.out' },
+      0.65,
+    )
 
     // Kepakan sayap mulai saat lepas landas (0.65s) hingga keluar layar (~3.48s)
     tl.to(
@@ -73,8 +90,24 @@ onMounted(() => {
 
     // Momen 2.8s: gagak meletakkan teratai + sparkle ring tipis, lalu terbang keluar; kamera sorot bunga
     tl.to('.crow-beak-rose', { opacity: 0, duration: 0.12 }, 2.8)
-      .to('.crow-flight', { x: '36vw', y: '-36vh', scale: 0.62, rotation: -14, opacity: 0, duration: 0.65, ease: 'power2.in' }, 2.8)
-      .to('.camera-rig', { xPercent: 0, yPercent: 4, scale: 1.48, duration: 0.55, ease: 'power3.out' }, 2.8)
+      .to(
+        '.crow-flight',
+        {
+          x: '36vw',
+          y: '-36vh',
+          scale: 0.62,
+          rotation: -14,
+          opacity: 0,
+          duration: 0.65,
+          ease: 'power2.in',
+        },
+        2.8,
+      )
+      .to(
+        '.camera-rig',
+        { xPercent: 0, yPercent: 4, scale: 1.48, duration: 0.55, ease: 'power3.out' },
+        2.8,
+      )
       .fromTo(
         '.sparkle-ring',
         { scale: 0.25, opacity: 0.9 },
@@ -89,15 +122,28 @@ onMounted(() => {
       )
 
     // Momen 3.3s–4.55s: teratai mekar bertahap dengan ayunan halus & pancaran aura perak di belakang bunga
-    tl.to('.camera-rig', { xPercent: 0, yPercent: 4, scale: 1.62, duration: 1.25, ease: 'power2.out' }, 3.3)
-      .to('.black-rose-at-moon', { scale: 1.35, rotation: 0, duration: 1.25, ease: 'power3.out' }, 3.3)
+    tl.to(
+      '.camera-rig',
+      { xPercent: 0, yPercent: 4, scale: 1.62, duration: 1.25, ease: 'power2.out' },
+      3.3,
+    )
+      .to(
+        '.black-rose-at-moon',
+        { scale: 1.35, rotation: 0, duration: 1.25, ease: 'power3.out' },
+        3.3,
+      )
       .fromTo(
         '.lotus-silver-aura',
         { scale: 0.35, opacity: 0 },
         { scale: 1.35, opacity: 0.88, duration: 1.1, ease: 'power2.out' },
         3.3,
       )
-      .fromTo('.rose-core-spiral', { scale: 0.72 }, { scale: 1, duration: 0.48, ease: 'power2.out' }, 3.3)
+      .fromTo(
+        '.rose-core-spiral',
+        { scale: 0.72 },
+        { scale: 1, duration: 0.48, ease: 'power2.out' },
+        3.3,
+      )
       .fromTo(
         '.rose-mid-petals',
         { scale: 0.35, opacity: 0 },
@@ -156,14 +202,29 @@ onMounted(() => {
           stroke="#1e293b"
           stroke-width="1.5"
         />
-        <path d="M168 98 C184 82, 198 60, 206 38" stroke="#070a10" stroke-width="5" stroke-linecap="round" />
-        <path d="M62 114 C46 96, 36 74, 34 52" stroke="#070a10" stroke-width="4" stroke-linecap="round" />
+        <path
+          d="M168 98 C184 82, 198 60, 206 38"
+          stroke="#070a10"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M62 114 C46 96, 36 74, 34 52"
+          stroke="#070a10"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
       </svg>
 
       <!-- Kabut Rendah di Atas Reruntuhan -->
       <div class="ground-mist" aria-hidden="true"></div>
 
-      <svg class="wasteland-horizon" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        class="wasteland-horizon"
+        viewBox="0 0 1440 360"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <!-- Layer Belakang (#0f172a): Menara & Katedral Jauh -->
         <path
           d="M0 250 L70 250 L70 180 L90 120 L110 180 L110 240 L185 240 L185 165 L205 130 L225 165 L225 245 L330 245 L330 190 Q360 145 390 190 L390 250 L540 250 L540 195 L560 150 L580 195 L580 255 L860 255 L860 185 L885 135 L910 185 L910 250 L1020 250 L1020 160 Q1055 110 1090 160 L1090 245 L1190 245 L1190 135 L1220 55 L1250 135 L1250 240 L1340 240 L1340 175 L1365 115 L1390 175 L1390 245 L1440 245 L1440 360 L0 360 Z"
@@ -224,24 +285,84 @@ onMounted(() => {
         <div class="black-rose-at-moon">
           <svg class="black-rose-svg" viewBox="0 0 240 200" fill="none">
             <g class="rose-outer-petals">
-              <path d="M120 154 C92 144, 54 126, 36 98 C64 100, 96 116, 120 144 Z" fill="#27272a" stroke="#e4e4e7" stroke-width="1.5" />
-              <path d="M120 154 C148 144, 186 126, 204 98 C176 100, 144 116, 120 144 Z" fill="#27272a" stroke="#e4e4e7" stroke-width="1.5" />
-              <path d="M120 150 C84 130, 58 98, 56 64 C84 80, 106 108, 120 142 Z" fill="#3f3f46" stroke="#e4e4e7" stroke-width="1.5" />
-              <path d="M120 150 C156 130, 182 98, 184 64 C156 80, 134 108, 120 142 Z" fill="#3f3f46" stroke="#e4e4e7" stroke-width="1.5" />
-              <path d="M120 154 C106 166, 92 170, 78 166 C92 156, 106 150, 120 150 Z" fill="#18181b" stroke="#cbd5e1" stroke-width="1.3" />
-              <path d="M120 154 C134 166, 148 170, 162 166 C148 156, 134 150, 120 150 Z" fill="#18181b" stroke="#cbd5e1" stroke-width="1.3" />
+              <path
+                d="M120 154 C92 144, 54 126, 36 98 C64 100, 96 116, 120 144 Z"
+                fill="#27272a"
+                stroke="#e4e4e7"
+                stroke-width="1.5"
+              />
+              <path
+                d="M120 154 C148 144, 186 126, 204 98 C176 100, 144 116, 120 144 Z"
+                fill="#27272a"
+                stroke="#e4e4e7"
+                stroke-width="1.5"
+              />
+              <path
+                d="M120 150 C84 130, 58 98, 56 64 C84 80, 106 108, 120 142 Z"
+                fill="#3f3f46"
+                stroke="#e4e4e7"
+                stroke-width="1.5"
+              />
+              <path
+                d="M120 150 C156 130, 182 98, 184 64 C156 80, 134 108, 120 142 Z"
+                fill="#3f3f46"
+                stroke="#e4e4e7"
+                stroke-width="1.5"
+              />
+              <path
+                d="M120 154 C106 166, 92 170, 78 166 C92 156, 106 150, 120 150 Z"
+                fill="#18181b"
+                stroke="#cbd5e1"
+                stroke-width="1.3"
+              />
+              <path
+                d="M120 154 C134 166, 148 170, 162 166 C148 156, 134 150, 120 150 Z"
+                fill="#18181b"
+                stroke="#cbd5e1"
+                stroke-width="1.3"
+              />
             </g>
 
             <g class="rose-mid-petals">
-              <path d="M120 146 C88 118, 76 84, 84 48 C106 70, 116 104, 120 140 Z" fill="#52525b" stroke="#f4f4f5" stroke-width="1.4" />
-              <path d="M120 146 C152 118, 164 84, 156 48 C134 70, 124 104, 120 140 Z" fill="#52525b" stroke="#f4f4f5" stroke-width="1.4" />
-              <path d="M120 146 C96 124, 88 94, 96 66 C110 84, 118 110, 120 142 Z" fill="#71717a" stroke="#f4f4f5" stroke-width="1.3" />
-              <path d="M120 146 C144 124, 152 94, 144 66 C130 84, 122 110, 120 142 Z" fill="#71717a" stroke="#f4f4f5" stroke-width="1.3" />
+              <path
+                d="M120 146 C88 118, 76 84, 84 48 C106 70, 116 104, 120 140 Z"
+                fill="#52525b"
+                stroke="#f4f4f5"
+                stroke-width="1.4"
+              />
+              <path
+                d="M120 146 C152 118, 164 84, 156 48 C134 70, 124 104, 120 140 Z"
+                fill="#52525b"
+                stroke="#f4f4f5"
+                stroke-width="1.4"
+              />
+              <path
+                d="M120 146 C96 124, 88 94, 96 66 C110 84, 118 110, 120 142 Z"
+                fill="#71717a"
+                stroke="#f4f4f5"
+                stroke-width="1.3"
+              />
+              <path
+                d="M120 146 C144 124, 152 94, 144 66 C130 84, 122 110, 120 142 Z"
+                fill="#71717a"
+                stroke="#f4f4f5"
+                stroke-width="1.3"
+              />
             </g>
 
             <g class="rose-core-spiral">
-              <path d="M120 146 C102 114, 102 74, 120 40 C138 74, 138 114, 120 146 Z" fill="#09090b" stroke="#f8fafc" stroke-width="1.6" />
-              <path d="M120 142 C110 116, 112 86, 120 60 C128 86, 130 116, 120 142 Z" fill="#18181b" stroke="#e2e8f0" stroke-width="1.2" />
+              <path
+                d="M120 146 C102 114, 102 74, 120 40 C138 74, 138 114, 120 146 Z"
+                fill="#09090b"
+                stroke="#f8fafc"
+                stroke-width="1.6"
+              />
+              <path
+                d="M120 142 C110 116, 112 86, 120 60 C128 86, 130 116, 120 142 Z"
+                fill="#18181b"
+                stroke="#e2e8f0"
+                stroke-width="1.2"
+              />
               <path d="M120 66 V136" stroke="#cbd5e1" stroke-width="1.1" opacity="0.6" />
             </g>
           </svg>
@@ -258,7 +379,12 @@ onMounted(() => {
             stroke="#cbd5e1"
             stroke-width="1.4"
           />
-          <path d="M52 68 L14 78 L28 64 L16 58 L54 60 Z" fill="#18181b" stroke="#94a3b8" stroke-width="1.2" />
+          <path
+            d="M52 68 L14 78 L28 64 L16 58 L54 60 Z"
+            fill="#18181b"
+            stroke="#94a3b8"
+            stroke-width="1.2"
+          />
           <path
             d="M48 64 C64 48, 96 44, 118 52 C126 44, 138 42, 148 48 L166 53 L146 60 C138 68, 122 76, 98 78 C78 80, 58 74, 48 64 Z"
             fill="#09090b"
@@ -274,10 +400,30 @@ onMounted(() => {
             stroke-width="1.6"
           />
           <g class="crow-beak-rose">
-            <path d="M156 56 Q164 68 158 80" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />
-            <path d="M161 58 C154 54, 154 45, 161 40 C168 45, 168 54, 161 58 Z" fill="#09090b" stroke="#f8fafc" stroke-width="1.3" />
-            <path d="M161 58 C156 55, 152 48, 155 43 C158 47, 160 52, 161 58 Z" fill="#52525b" stroke="#e4e4e7" stroke-width="1.1" />
-            <path d="M161 58 C166 55, 170 48, 167 43 C164 47, 162 52, 161 58 Z" fill="#52525b" stroke="#e4e4e7" stroke-width="1.1" />
+            <path
+              d="M156 56 Q164 68 158 80"
+              stroke="#94a3b8"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <path
+              d="M161 58 C154 54, 154 45, 161 40 C168 45, 168 54, 161 58 Z"
+              fill="#09090b"
+              stroke="#f8fafc"
+              stroke-width="1.3"
+            />
+            <path
+              d="M161 58 C156 55, 152 48, 155 43 C158 47, 160 52, 161 58 Z"
+              fill="#52525b"
+              stroke="#e4e4e7"
+              stroke-width="1.1"
+            />
+            <path
+              d="M161 58 C166 55, 170 48, 167 43 C164 47, 162 52, 161 58 Z"
+              fill="#52525b"
+              stroke="#e4e4e7"
+              stroke-width="1.1"
+            />
           </g>
         </svg>
       </div>
@@ -306,7 +452,12 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 38%, rgba(30, 27, 75, 0.72) 0%, #090d16 48%, #020305 88%);
+  background: radial-gradient(
+    circle at 50% 38%,
+    rgba(30, 27, 75, 0.72) 0%,
+    #090d16 48%,
+    #020305 88%
+  );
   transform-origin: center center;
   will-change: transform;
 }
@@ -374,7 +525,12 @@ onMounted(() => {
   left: 50%;
   height: 85vh;
   transform-origin: top center;
-  background: linear-gradient(180deg, rgba(226, 232, 240, 0.16) 0%, rgba(148, 163, 184, 0.04) 55%, transparent 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(226, 232, 240, 0.16) 0%,
+    rgba(148, 163, 184, 0.04) 55%,
+    transparent 100%
+  );
 }
 
 .ray-1 {
@@ -406,7 +562,12 @@ onMounted(() => {
   height: 18vh;
   z-index: 2;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(148, 163, 184, 0.2) 0%, rgba(100, 116, 139, 0.08) 48%, transparent 76%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(148, 163, 184, 0.2) 0%,
+    rgba(100, 116, 139, 0.08) 48%,
+    transparent 76%
+  );
   will-change: transform;
 }
 
@@ -447,7 +608,12 @@ onMounted(() => {
   position: absolute;
   inset: -28%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(226, 232, 240, 0.24) 0%, rgba(148, 163, 184, 0.08) 46%, transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(226, 232, 240, 0.24) 0%,
+    rgba(148, 163, 184, 0.08) 46%,
+    transparent 72%
+  );
   pointer-events: none;
   will-change: transform, opacity;
 }
@@ -467,7 +633,7 @@ onMounted(() => {
   margin-top: -75px;
   border-radius: 50%;
   border: 1.5px solid rgba(248, 250, 252, 0.85);
-  box-shadow: 0 0 18px rgba(226, 232, 240, 0.45);
+  box-shadow: none;
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
@@ -482,7 +648,7 @@ onMounted(() => {
   margin-left: -120px;
   margin-top: -120px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(241, 245, 249, 0.36) 0%, rgba(203, 213, 225, 0.14) 45%, transparent 72%);
+  background: none;
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
@@ -534,7 +700,12 @@ onMounted(() => {
   position: absolute;
   inset: -10%;
   z-index: 8;
-  background: radial-gradient(circle at center, #ffffff 0%, #e2e8f0 38%, rgba(15, 23, 42, 0.92) 85%);
+  background: radial-gradient(
+    circle at center,
+    #ffffff 0%,
+    #e2e8f0 38%,
+    rgba(15, 23, 42, 0.92) 85%
+  );
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;

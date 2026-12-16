@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { gsap } from 'gsap'
-import { stopSpecialBacksound } from '@/utils/specialAudio'
+import { keepCardMusic, stopSpecialBacksound } from '@/utils/specialAudio'
 import introSong from '@/assets/spesialCard/nikko/intro_nahida.mp3'
 import nahidaSplash from '@/assets/spesialCard/nikko/nahida_splash.png'
+import tanganAtas from '@/assets/spesialCard/nikko/tangan_nahida_atas.png'
+import tanganBawah from '@/assets/spesialCard/nikko/tangan_nahida_bawah.png'
 import aranaraBlue from '@/assets/spesialCard/nikko/aranara_blue.png'
 import aranaraGreen from '@/assets/spesialCard/nikko/aranara_green.png'
 import aranaraMusic from '@/assets/spesialCard/nikko/aranara_music.png'
-import fungusDendro from '@/assets/spesialCard/nikko/fungus_dendro.png'
-import fungusHydro from '@/assets/spesialCard/nikko/fungus_hydro.png'
 import fgCenter from '@/assets/spesialCard/nikko/splash_fg_center.png'
 import fgLeft from '@/assets/spesialCard/nikko/splash_fg_left.png'
 import fgRight from '@/assets/spesialCard/nikko/splash_fg_right.png'
@@ -45,8 +45,6 @@ function startIntro(rootEl: HTMLDivElement) {
   const splashSwoosh = $<SVGPathElement>('splashSwoosh');
   const splashElements = $('splashElements');
   const splashParticles = $('splashParticles');
-  const lbTop = $('letterboxTop');
-  const lbBottom = $('letterboxBottom');
 
   if (!wrap || !stage || !hands || !target || !box || !hud) return;
 
@@ -54,7 +52,6 @@ function startIntro(rootEl: HTMLDivElement) {
   const CFG = {
     audioSrc: introSong,
     volume: 0.85,
-    keepMusicAfterIntro: false, // false = lagu fade out saat intro selesai
     fadeMusicOnSkip: true,     // klik Lewati / ESC -> lagu fade out
     particleScale: 0.85,       // ukuran semanggi & gelembung (1 = ukuran asli)
   };
@@ -256,7 +253,7 @@ function startIntro(rootEl: HTMLDivElement) {
 
   // ---------- Animasi ----------
   const ctx = gsap.context(() => {
-    // Idle melayang untuk Aranara & Jamur di hutan Sumeru
+    // Idle melayang untuk Aranara di hutan Sumeru
     critters.forEach((el, idx) => {
       gsap.to(el, {
         y: idx % 2 === 0 ? -14 : 12,
@@ -273,6 +270,8 @@ function startIntro(rootEl: HTMLDivElement) {
     const handPanX = isMobile ? 12 : 26;
     const handPanY = isMobile ? 8 : 14;
 
+    // Persen, bukan piksel: posisi tetap benar walau gambar Nahida belum selesai dimuat
+    gsap.set(splashChar, { xPercent: -50 });
     gsap.set(stage, { x: spanX * 0.92, y: spanY * 0.42, scale: 1.14 });
     gsap.set(hands, { x: -handPanX, y: -handPanY, rotation: -2.4, scale: 1.02 });
     gsap.set(splashSwoosh, { strokeDasharray: 1, strokeDashoffset: 1, attr: { pathLength: 1 } });
@@ -283,7 +282,7 @@ function startIntro(rootEl: HTMLDivElement) {
         finished = true;
         unbindAudioSync();
         window.removeEventListener('keydown', onKeyDown, true);
-        if (!CFG.keepMusicAfterIntro) stopMusic(true);
+        keepCardMusic(introAudio); // lagu lanjut di kartu sampai ditutup
         finishImmediately();
       },
     });
@@ -316,8 +315,6 @@ function startIntro(rootEl: HTMLDivElement) {
     tl.to(splashFlash, { duration: T.drop - T.flashStart - 0.03, opacity: 1, ease: 'power2.in' }, T.flashStart)
       .set(splashStage, { opacity: 1 }, T.drop - 0.02)
       .set(hud, { opacity: 0 }, T.drop)
-      .fromTo(lbTop, { yPercent: -100 }, { yPercent: 0, duration: 0.45, ease: 'power3.out' }, T.drop)
-      .fromTo(lbBottom, { yPercent: 100 }, { yPercent: 0, duration: 0.45, ease: 'power3.out' }, T.drop)
       .to(splashFlash, { duration: 0.75, opacity: 0, ease: 'power2.out' }, T.drop + 0.03)
       // Nahida muncul dari blur putih lalu menajam (seperti video)
       .fromTo(
@@ -326,6 +323,22 @@ function startIntro(rootEl: HTMLDivElement) {
         { opacity: 1, scale: 1, filter: 'blur(0px) brightness(1)', duration: 0.5, ease: 'power2.out', clearProps: 'filter' },
         T.drop + 0.02
       );
+
+    // Teks mengikuti suara di lagu (detik): "I" 4.75, "spy" 5.2, "a" 6.4, "new" 6.72, "friend" 6.95
+    const spyWords = (line: string) => rootEl.querySelectorAll<HTMLElement>(line + ' .spy-word');
+    const wordIn = (el: Element | undefined, at: number) => {
+      if (!el) return;
+      tl!.fromTo(
+        el,
+        { autoAlpha: 0, y: 30, scale: 0.6, filter: 'blur(8px)' },
+        { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.45, ease: 'back.out(2)' },
+        at
+      );
+    };
+    [4.75, 5.2].forEach((at, i) => wordIn(spyWords('.spy-line-a')[i], at));
+    tl.to(spyWords('.spy-line-a'), { autoAlpha: 0, y: -24, duration: 0.3, stagger: 0.05, ease: 'power1.in' }, 6.05);
+    [6.4, 6.72, 6.95].forEach((at, i) => wordIn(spyWords('.spy-line-b')[i], at));
+    tl.to(spyWords('.spy-line-b'), { autoAlpha: 0, scale: 1.15, duration: 0.35, stagger: 0.04, ease: 'power1.in' }, 8.5);
 
     // Foliage: bertunas dari tepi bawah, rumpun kanan dulu lalu tengah & kiri, lalu terus membesar pelan
     const foliageTl = gsap.timeline();
@@ -447,7 +460,7 @@ function startIntro(rootEl: HTMLDivElement) {
     finished = true;
     unbindAudioSync();
     window.removeEventListener('keydown', onKeyDown, true);
-    if (!CFG.keepMusicAfterIntro || CFG.fadeMusicOnSkip) stopMusic(CFG.fadeMusicOnSkip);
+    stopMusic(CFG.fadeMusicOnSkip);
     ctx.kill();
     finishImmediately();
   }
@@ -517,11 +530,9 @@ onUnmounted(() => dispose())
       <span class="firefly f5"></span>
       <span class="firefly f6"></span>
 
-      <!-- Aranara & Floating Fungi di Hutan Sumeru -->
-      <img :src="fungusDendro" alt="" class="intro-critter critter-fungus-dendro" />
+      <!-- Aranara di Hutan Sumeru -->
       <img :src="aranaraGreen" alt="" class="intro-critter critter-aranara-green" />
       <img :src="aranaraMusic" alt="" class="intro-critter critter-aranara-music" />
-      <img :src="fungusHydro" alt="" class="intro-critter critter-fungus-hydro" />
       <img :src="aranaraBlue" alt="" class="intro-critter critter-aranara-blue" />
 
       <div class="forest-floor"></div>
@@ -536,38 +547,20 @@ onUnmounted(() => dispose())
     <div class="hands-viewfinder" id="handsViewfinder">
       <div class="viewfinder-box" id="viewfinderBox"></div>
 
-      <svg class="vf-hand vf-hand-tl" viewBox="0 0 220 150" fill="none">
-        <g transform="translate(0, 150) scale(1, -1)">
-          <path
-            d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-            fill="#fde6d8"
-            stroke="#3b2618"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-        </g>
-      </svg>
-
-      <svg class="vf-hand vf-hand-br" viewBox="0 0 220 150" fill="none">
-        <g transform="translate(220, 0) scale(-1, 1)">
-          <path
-            d="M8 78 L66 72 C76 66, 84 52, 98 44 C112 36, 122 24, 126 12 C131 6, 139 8, 138 18 C137 32, 128 45, 114 55 L196 55 C208 55, 209 69, 197 71 L142 74 C147 80, 145 89, 137 91 C141 97, 138 105, 131 107 C134 113, 130 120, 122 122 C116 127, 94 128, 72 126 L8 134 Z"
-            fill="#fde6d8"
-            stroke="#3b2618"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <ellipse cx="195" cy="61" rx="7" ry="3.4" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <ellipse cx="131" cy="14" rx="3.2" ry="6.2" transform="rotate(18 131 14)" fill="#fff5f0" stroke="#3b2618" stroke-width="1.6" />
-          <path d="M164 58 V68 M168 58 V68 M122 36 L128 40 M131 74 C131 80, 131 86, 129 91 M127 91 C127 97, 126 102, 124 107 M74 84 V116" stroke="#8c5a3c" stroke-width="1.5" stroke-linecap="round" />
-        </g>
-      </svg>
+      <img :src="tanganAtas" alt="" class="vf-hand vf-hand-tl" />
+      <img :src="tanganBawah" alt="" class="vf-hand vf-hand-br" />
     </div>
+
+    <!-- Teks suara "I spy... a new friend": muncul bergantian di dua sisi -->
+    <p class="spy-line spy-line-a">
+      <span class="spy-word">I</span>
+      <span class="spy-word">spy...</span>
+    </p>
+    <p class="spy-line spy-line-b">
+      <span class="spy-word">a</span>
+      <span class="spy-word">new</span>
+      <span class="spy-word spy-friend">friend!</span>
+    </p>
 
     <div class="nikko-hud-tag" id="nikkoHudTag">MENCARI TEMAN BARU...</div>
 
@@ -599,9 +592,6 @@ onUnmounted(() => dispose())
       <p class="splash-quote" id="splashQuote">
         “A caged bird secluded within the confines of the Sanctuary of Surasthana who can only see the world in her dreams.”
       </p>
-
-      <div class="letterbox-bar letterbox-top" id="letterboxTop"></div>
-      <div class="letterbox-bar letterbox-bottom" id="letterboxBottom"></div>
     </div>
 
     <div class="splash-flash" id="splashFlash"></div>
@@ -621,7 +611,10 @@ onUnmounted(() => dispose())
   font-family: 'Plus Jakarta Sans', sans-serif;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  touch-action: none; /* jangan bisa digeser dengan jari */
+  overscroll-behavior: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -686,10 +679,8 @@ onUnmounted(() => dispose())
   will-change: transform;
 }
 
-.critter-fungus-dendro { top: 26%; left: 26%; width: clamp(82px, 10vw, 136px); }
 .critter-aranara-green { bottom: 26%; left: 28%; }
 .critter-aranara-music { top: 38%; left: 37%; width: clamp(66px, 8.2vw, 110px); }
-.critter-fungus-hydro  { top: 32%; right: 27%; width: clamp(78px, 9.5vw, 126px); }
 .critter-aranara-blue  { bottom: 25%; right: 29%; }
 
 .nahida-swing-glow {
@@ -822,19 +813,58 @@ onUnmounted(() => dispose())
 
 .vf-hand {
   position: absolute;
-  width: clamp(160px, 24vw, 240px);
   height: auto;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.4));
 }
 
 .vf-hand-tl {
-  top: clamp(8px, 2.5vh, 24px);
-  left: clamp(8px, 2.5vw, 24px);
+  top: 2%;
+  left: -5%;
+  width: min(34vw, 62vh);
 }
 
 .vf-hand-br {
-  bottom: clamp(8px, 2.5vh, 24px);
-  right: clamp(8px, 2.5vw, 24px);
+  right: -2%;
+  bottom: -3%;
+  width: min(28vw, 54vh);
+}
+
+.spy-line {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin: 0;
+  font-family: 'Kurale', 'Outfit', Georgia, serif;
+  font-size: min(5vw, 9vh);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #ecfdf5;
+  text-shadow:
+    0 0 14px rgba(52, 211, 153, 0.9),
+    0 3px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.spy-line-a {
+  top: 62%;
+  left: 9%;
+}
+
+.spy-line-b {
+  top: 30%;
+  right: 7%;
+}
+
+.spy-word {
+  display: inline-block;
+  visibility: hidden; /* dimunculkan GSAP sesuai suara */
+}
+
+.spy-friend {
+  font-size: 1.4em;
+  color: #bbf7a0;
 }
 
 .nikko-hud-tag {
@@ -873,7 +903,6 @@ onUnmounted(() => dispose())
 }
 
 .nahida-splash-stage {
-  --bar: clamp(34px, 9.6vh, 120px);
   --ink: #2a5a2f;
   position: absolute;
   inset: 0;
@@ -899,7 +928,7 @@ onUnmounted(() => dispose())
   z-index: 3;
   left: 38vw;
   top: 9.5vh;
-  transform: translateX(-50%);
+  /* pemusatan (xPercent: -50) diatur GSAP di script, jangan pakai transform di sini */
   will-change: transform, opacity, filter;
 }
 
@@ -1046,7 +1075,7 @@ onUnmounted(() => dispose())
 /* ---- Foliage: tiap rumpun dipotong jadi irisan oleh JS lalu tumbuh dari bawah ---- */
 .splash-fg-layer {
   position: absolute;
-  bottom: calc(var(--bar) - 0.7vh);
+  bottom: -0.7vh;
   height: auto;
   pointer-events: none;
   z-index: 4;
@@ -1109,37 +1138,33 @@ onUnmounted(() => dispose())
   will-change: transform;
 }
 
-.letterbox-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--bar);
-  background: #050a07;
-  z-index: 8;
-}
-
-.letterbox-top { top: 0; }
-.letterbox-bottom { bottom: 0; }
-
 /* ---- Potret / layar sempit ---- */
 @media (max-aspect-ratio: 1/1) {
-  .nahida-splash-stage { --bar: clamp(28px, 6vh, 64px); }
+  /* layar tegak: teks di atas lalu di bawah Nahida */
+  .spy-line { left: 0; right: 0; justify-content: center; font-size: min(11vw, 6vh); }
+  .spy-line-a { top: 19%; }
+  .spy-line-b { top: 73%; }
+  /* jauhkan Aranara dari Nahida di layar sempit */
+  .critter-aranara-music { top: 30%; left: 29%; }
   .splash-char-wrap { left: 50vw; top: 9vh; }
-  .splash-char-img { height: min(66vh, 118vw); }
+  .splash-char-img { height: min(74vh, 165vw); }
   .splash-elements { left: 50vw; top: 8vh; }
   .splash-text-wrap { left: 50vw; top: 58vh; }
   .splash-title { font-size: min(12.5vw, 8.5vh); }
   .splash-pill { font-size: min(3.6vw, 2.4vh); }
   .splash-quote { left: 50vw; top: 76vh; width: 66vw; font-size: min(2.7vw, 1.6vh); }
   .splash-quote::before, .splash-quote::after { display: none; }
-  .splash-fg-left { width: 150vw; left: -34vw; }
-  .splash-fg-center { width: 130vw; left: -12vw; }
-  .splash-fg-right { width: 170vw; right: -38vw; }
+  .splash-fg-left { width: 112vh; left: -6vh; }
+  .splash-fg-center { width: 124vh; left: calc(50vw - 60vh); }
+  .splash-fg-right { width: 90vh; right: -5vh; }
+  .splash-fg-particles { width: 96vh; left: calc(50vw - 48vh); }
 }
 
 @media (max-width: 640px) {
   .nikko-intro-skip kbd { display: none; }
-  .vf-hand { width: clamp(118px, 32vw, 160px); }
+  .vf-hand-tl { width: 68vw; left: -9%; }
+  .vf-hand-br { width: 60vw; right: -4%; bottom: -1%; }
+  .nikko-hud-tag { left: 3%; transform: none; font-size: 0.62rem; letter-spacing: 0.08em; }
 }
 
 @media (prefers-reduced-motion: reduce) {

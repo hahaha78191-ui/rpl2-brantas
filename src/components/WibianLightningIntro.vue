@@ -129,7 +129,10 @@ function createRng(seed: number): () => number {
   }
 }
 
-function sampleHermite(points: HermiteWaypoint[], t: number): { x: number; y: number; z: number; w: number } {
+function sampleHermite(
+  points: HermiteWaypoint[],
+  t: number,
+): { x: number; y: number; z: number; w: number } {
   const n = points.length
   const first = points[0]
   const last = points[n - 1]
@@ -286,7 +289,7 @@ function buildSceneData() {
     { xr: 0.22, yr: -0.05, p: 1.0, r: 7.8, isTarget: false, vx: -6, vy: 5 },
     // Foreground depth silhouettes timed cleanly to sweep past corners during pans and clear Act 4 Orrery
     { xr: -0.16, yr: 0.12, p: 1.45, r: 21.0, isTarget: false, vx: -155, vy: 110 },
-    { xr: 0.30, yr: 0.34, p: 1.40, r: 18.0, isTarget: false, vx: 110, vy: 85 },
+    { xr: 0.3, yr: 0.34, p: 1.4, r: 18.0, isTarget: false, vx: 110, vy: 85 },
   ]
 
   asteroidSpecs.forEach((spec, i) => {
@@ -422,7 +425,14 @@ function drawPill(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: numb
   ctx.stroke()
 }
 
-function drawStarSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number) {
+function drawStarSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha: number,
+) {
   if (alpha <= 0.01) return
   ctx.save()
   ctx.globalAlpha = alpha
@@ -439,21 +449,14 @@ function drawStarSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r:
 }
 
 function drawRadialGlow(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rInner: number,
-  rOuter: number,
-  stops: Array<[number, string]>,
+  _ctx: CanvasRenderingContext2D,
+  _x: number,
+  _y: number,
+  _rInner: number,
+  _rOuter: number,
+  _stops: Array<[number, string]>,
 ) {
-  const grad = ctx.createRadialGradient(x, y, rInner, x, y, rOuter)
-  for (const [offset, col] of stops) {
-    grad.addColorStop(offset, col)
-  }
-  ctx.fillStyle = grad
-  ctx.beginPath()
-  ctx.arc(x, y, rOuter, 0, Math.PI * 2)
-  ctx.fill()
+  return
 }
 
 function drawEnergyPacket(
@@ -740,7 +743,8 @@ function drawRingedPlanet(
     ctx.save()
     ctx.rotate(ringWobbleAngle)
 
-    ctx.strokeStyle = rippleT > 0 && rippleT < 1.2 ? 'rgba(165, 243, 252, 0.48)' : 'rgba(148, 226, 232, 0.34)'
+    ctx.strokeStyle =
+      rippleT > 0 && rippleT < 1.2 ? 'rgba(165, 243, 252, 0.48)' : 'rgba(148, 226, 232, 0.34)'
     ctx.lineWidth = 7.5 * ringExpand
     ctx.beginPath()
     ctx.ellipse(0, 0, r * 2.15 * ringExpand, r * 2.15 * ringSquash * ringExpand, 0, startA, endA)
@@ -970,7 +974,7 @@ function drawRelaySatellite(
     ctx.restore()
   }
 
-  const thrustEnv = smoothstep(1.78, 1.92, t) * (1 - smoothstep(2.30, 2.55, t))
+  const thrustEnv = smoothstep(1.78, 1.92, t) * (1 - smoothstep(2.3, 2.55, t))
   if (thrustEnv > 0.02) {
     const flicker = 0.78 + 0.22 * Math.sin(t * 48)
     ctx.save()
@@ -1148,7 +1152,7 @@ function drawBluePlanet(
   // Satellite pulse hits BluePlanet at t = 3.13s, Comet periapsis at t = 3.66s
   const beamHitT = t - 3.13
   const slingT = t - 3.66
-  const atmoWave = smoothstep(3.13, 4.10, t)
+  const atmoWave = smoothstep(3.13, 4.1, t)
 
   ctx.save()
   ctx.translate(x, y)
@@ -1272,7 +1276,7 @@ function drawConstellationRelay(
   const { ringed, satellite, bluePlanet, sun, beamCtrl } = layout
 
   // 1. Mirror Glint Trigger Beam: Moon A -> Satellite (t = 1.50 -> 1.84)
-  const p1 = (t - 1.50) / 0.34
+  const p1 = (t - 1.5) / 0.34
   if (p1 > 0 && p1 < 1.05) {
     drawEnergyPacket(
       ctx,
@@ -1306,7 +1310,7 @@ function drawConstellationRelay(
   }
 
   // 3. Grand Constellation Network Sync (t = 4.35 -> 6.10)
-  const netReveal = smoothstep(4.35, 5.15, t) * (1 - smoothstep(6.10, 6.45, t))
+  const netReveal = smoothstep(4.35, 5.15, t) * (1 - smoothstep(6.1, 6.45, t))
   if (netReveal > 0.01) {
     const links = [
       { a: ringed, b: satellite, cOff: { x: -35, y: 0 }, t0: 4.45, col: '#5EEAD4' },
@@ -1336,20 +1340,16 @@ function drawConstellationRelay(
   }
 }
 
-function drawSunAndEclipse(
-  ctx: CanvasRenderingContext2D,
-  layout: LayoutMetrics,
-  t: number,
-) {
+function drawSunAndEclipse(ctx: CanvasRenderingContext2D, layout: LayoutMetrics, t: number) {
   const { x, y } = layout.sun
   const sunR = 55
   const moonR = 53.8
 
-  const eclipseProgress = smoothstep(3.20, 5.86, t)
-  const moonAlpha = smoothstep(3.20, 3.85, t)
+  const eclipseProgress = smoothstep(3.2, 5.86, t)
+  const moonAlpha = smoothstep(3.2, 3.85, t)
   const moonOffsetX = lerp(-sunR * 3.55, 0, eclipseProgress)
   const moonOffsetY = lerp(sunR * 0.48, 0, eclipseProgress)
-  const totality = smoothstep(5.65, 5.90, t)
+  const totality = smoothstep(5.65, 5.9, t)
 
   const orreryReveal = smoothstep(3.85, 4.55, t)
   const lock1 = easeOutBack(clamp((t - 4.75) / 0.8, 0, 1), 1.35)
@@ -1455,7 +1455,14 @@ function drawSunAndEclipse(
     const coreR = Math.round(lerp(22, 13, totality))
     const coreG = Math.round(lerp(32, 19, totality))
     const coreB = Math.round(lerp(56, 36, totality))
-    const moonBase = ctx.createRadialGradient(moonR * 0.28, -moonR * 0.15, moonR * 0.1, 0, 0, moonR * 1.15)
+    const moonBase = ctx.createRadialGradient(
+      moonR * 0.28,
+      -moonR * 0.15,
+      moonR * 0.1,
+      0,
+      0,
+      moonR * 1.15,
+    )
     moonBase.addColorStop(0, `rgb(${coreR}, ${coreG}, ${coreB})`)
     moonBase.addColorStop(0.65, '#0B1120')
     moonBase.addColorStop(1, '#070B16')
@@ -1513,7 +1520,7 @@ function drawSunAndEclipse(
       ctx.stroke()
     }
 
-    const wave2 = clamp((burstT - 0.10) / 0.68, 0, 1)
+    const wave2 = clamp((burstT - 0.1) / 0.68, 0, 1)
     if (wave2 > 0 && wave2 < 1) {
       ctx.strokeStyle = `rgba(186, 230, 253, ${(1 - wave2) * 0.75})`
       ctx.lineWidth = 2.5 * (1 - wave2 * 0.5)
@@ -1575,7 +1582,7 @@ function drawComet(
   for (let i = 0; i < trailPts.length; i++) {
     const pt = trailPts[i]
     if (!pt) continue
-    if ((pass === 'behind') === (pt.z < 0)) {
+    if ((pass === 'behind') === pt.z < 0) {
       activeRun.push({ x: pt.x, y: pt.y })
     } else if (activeRun.length > 0) {
       if (activeRun.length >= 2) runs.push(activeRun)
@@ -1605,7 +1612,7 @@ function drawComet(
     const phase = (t * 2.2 + s * 0.37) % 1
     const st = t - phase * trailSpan * 0.9
     const pt = sampleHermite(waypoints, st)
-    if ((pass === 'behind') !== (pt.z < 0)) continue
+    if ((pass === 'behind') !== pt.z < 0) continue
     const spread = (s % 2 === 0 ? 1 : -1) * (4 + (s % 4) * 3.5) * phase
     const sx = pt.x + Math.sin(s * 3.1 + t * 2) * spread
     const sy = pt.y + Math.cos(s * 2.7 + t * 2) * spread
@@ -1665,7 +1672,11 @@ function syncCanvasSize() {
   }
 }
 
-function getShockwaveBoostAt(body: { x: number; y: number }, layout: LayoutMetrics, t: number): number {
+function getShockwaveBoostAt(
+  body: { x: number; y: number },
+  layout: LayoutMetrics,
+  t: number,
+): number {
   const burstT = t - 5.95
   if (burstT <= 0 || burstT >= 0.92) return 0
   const waveRadius = 10 + easeOutCubic(clamp(burstT / 0.72, 0, 1)) * 490
@@ -1738,10 +1749,14 @@ function drawFrame(rawTimeSec: number) {
   if (t > 6.32) {
     const sunScreenX =
       viewW * 0.5 +
-      ((layout.sun.x + 39 - cam.x) * Math.cos(cam.roll) - (layout.sun.y - 39 - cam.y) * Math.sin(cam.roll)) * scale
+      ((layout.sun.x + 39 - cam.x) * Math.cos(cam.roll) -
+        (layout.sun.y - 39 - cam.y) * Math.sin(cam.roll)) *
+        scale
     const sunScreenY =
       viewH * 0.5 +
-      ((layout.sun.x + 39 - cam.x) * Math.sin(cam.roll) + (layout.sun.y - 39 - cam.y) * Math.cos(cam.roll)) * scale
+      ((layout.sun.x + 39 - cam.x) * Math.sin(cam.roll) +
+        (layout.sun.y - 39 - cam.y) * Math.cos(cam.roll)) *
+        scale
 
     const maxDist = Math.hypot(
       Math.max(sunScreenX, viewW - sunScreenX),

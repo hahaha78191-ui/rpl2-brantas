@@ -183,10 +183,24 @@ onMounted(() => {
     return add(geo, material, 0, y, 0)
   }
   const mirror = (half: number[][]) => [...half, ...half.map(([x, y]) => [700 - x!, y!]).reverse()]
-  const block = (px: number, py: number, w: number, d: number, y: number, h: number, m: THREE.Material) =>
-    add(box(w / 40, h, d / 40), m, X(px), y, Z(py))
-  const disc = (px: number, py: number, r: number, y: number, h: number, m: THREE.Material, s = 24) =>
-    add(cyl(r / 40, h, s), m, X(px), y, Z(py))
+  const block = (
+    px: number,
+    py: number,
+    w: number,
+    d: number,
+    y: number,
+    h: number,
+    m: THREE.Material,
+  ) => add(box(w / 40, h, d / 40), m, X(px), y, Z(py))
+  const disc = (
+    px: number,
+    py: number,
+    r: number,
+    y: number,
+    h: number,
+    m: THREE.Material,
+    s = 24,
+  ) => add(cyl(r / 40, h, s), m, X(px), y, Z(py))
 
   // --- KEPALA SENSOR ---
   const mHead = mat('#1b1f2a', 0.75, 0.15)
@@ -228,7 +242,15 @@ onMounted(() => {
   }
 
   // --- BATANG TENGAH ---
-  plate(mirror([[316, 90], [316, 290]]), mPcb, 0.42, 0.22)
+  plate(
+    mirror([
+      [316, 90],
+      [316, 290],
+    ]),
+    mPcb,
+    0.42,
+    0.22,
+  )
   block(350, 197, 12, 106, 0.7, 0.07, mWhite)
   for (let i = 0; i < 7; i++) {
     for (const px of [332, 368]) {
@@ -343,7 +365,13 @@ onMounted(() => {
         [232 + i * 4, 454 + i * 6, 2.12],
         [258, 455 + i * 9, 1.98],
       ].map(([x, y, h]) => new THREE.Vector3(X(s === 1 ? x! : 700 - x!), h!, Z(y!)))
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.045, 8), mat(color), 0, 0, 0)
+      add(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.045, 8),
+        mat(color),
+        0,
+        0,
+        0,
+      )
     }
   })
 
@@ -635,7 +663,7 @@ onUnmounted(() => cleanup?.())
 .crash-crack-svg {
   width: min(86vw, 680px);
   height: min(86vh, 680px);
-  filter: drop-shadow(0 0 14px rgba(225, 29, 46, 0.8));
+  filter: none;
 }
 
 .ahmad-hud-tag {

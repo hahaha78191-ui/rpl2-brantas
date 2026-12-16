@@ -11,7 +11,9 @@ let activeAudioEl: HTMLAudioElement | null = null
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctx) return null
   if (!activeCtx || activeCtx.state === 'closed') {
     activeCtx = new Ctx()
@@ -35,6 +37,44 @@ export function playExplosionSfx(intensity = 1): void {
   // High debris crackle tail
   playNoiseBurst(ctx, 0.06, 0.45, 2200, 'bandpass', Math.min(0.14, 0.11 * intensity))
 }
+// Lagu intro yang tetap diputar selama kartu terbuka, baru berhenti saat kartu ditutup
+let cardMusic: HTMLAudioElement | null = null
+
+export function keepCardMusic(audio: HTMLAudioElement): void {
+  stopCardMusic()
+  cardMusic = audio
+}
+
+export function stopCardMusic(): void {
+  cardMusic?.pause()
+  cardMusic = null
+  cardSource?.disconnect()
+  cardAnalyser?.disconnect()
+  cardSource = null
+  cardAnalyser = null
+}
+
+// Penganalisis frekuensi lagu kartu (dipakai efek beat)
+let cardSource: MediaElementAudioSourceNode | null = null
+let cardAnalyser: AnalyserNode | null = null
+
+export function getCardAnalyser(): AnalyserNode | null {
+  if (!cardMusic || cardAnalyser) return cardAnalyser
+  const ctx = getAudioContext()
+  // Jangan sambungkan sebelum AudioContext aktif, nanti lagunya jadi bisu
+  if (!ctx || ctx.state !== 'running') return null
+
+  cardSource = ctx.createMediaElementSource(cardMusic)
+  cardAnalyser = ctx.createAnalyser()
+  cardAnalyser.fftSize = 1024
+  cardAnalyser.smoothingTimeConstant = 0.7
+  cardAnalyser.minDecibels = -85
+  cardAnalyser.maxDecibels = -15
+  cardSource.connect(cardAnalyser)
+  cardAnalyser.connect(ctx.destination)
+  return cardAnalyser
+}
+
 export function stopSpecialBacksound(): void {
   if (activeAudioEl) {
     activeAudioEl.pause()
@@ -291,7 +331,9 @@ export function playSpecialBacksound(absen: number): void {
       const waltz = [349.23, 440, 523.25, 659.25, 587.33, 698.46, 880, 1046.5]
       waltz.forEach((f, i) => playTone(ctx, f, 0.08 + i * 0.21, 0.58, 'sine', 0.12))
       schedule(1820, () => {
-        ;[523.25, 659.25, 783.99, 1046.5].forEach((f) => playTone(ctx, f, 0, 1.05, 'triangle', 0.11))
+        ;[523.25, 659.25, 783.99, 1046.5].forEach((f) =>
+          playTone(ctx, f, 0, 1.05, 'triangle', 0.11),
+        )
       })
       break
     }
