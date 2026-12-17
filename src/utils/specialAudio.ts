@@ -337,6 +337,28 @@ export function playSpecialBacksound(absen: number): void {
       })
       break
     }
+    case 26: {
+      // Melda: Rose Ridge ascent — trailhead strike -> mountain wind -> cloud breakthrough -> summit chord
+      playTone(ctx, 220, 0.42, 0.14, 'triangle', 0.11, 110)
+      playNoiseBurst(ctx, 0.42, 0.18, 1400, 'bandpass', 0.09)
+      ;[329.63, 392.0, 493.88, 587.33].forEach((f, i) =>
+        playTone(ctx, f, 1.5 + i * 0.48, 0.75, 'sine', 0.09),
+      )
+      schedule(3300, () => {
+        playNoiseBurst(ctx, 0, 1.45, 520, 'lowpass', 0.08)
+        playTone(ctx, 261.63, 0.2, 1.2, 'triangle', 0.08, 392.0)
+      })
+      schedule(5050, () => {
+        playTone(ctx, 659.25, 0, 0.45, 'triangle', 0.12)
+        playTone(ctx, 783.99, 0.14, 0.55, 'sine', 0.11)
+      })
+      schedule(6100, () => {
+        ;[392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, i) =>
+          playTone(ctx, f, i * 0.06, 0.9, 'sine', 0.11),
+        )
+      })
+      break
+    }
     case 27: {
       // Mubarok: Masterball wobble ticks -> burst explosion + catch fanfare
       ;[0.35, 1.05, 1.75].forEach((t) => {

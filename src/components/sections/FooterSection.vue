@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { classInfo } from '@/data/classData'
+import FooterGlyphLogo from '@/components/ui/FooterGlyphLogo.vue'
 
 const emit = defineEmits<{
   openHome: [target?: string]
@@ -16,6 +17,10 @@ const scrollToTop = () => {
 
 <template>
   <footer class="footer">
+    <div class="footer-glyph-band">
+      <FooterGlyphLogo />
+    </div>
+
     <div class="container footer-inner">
       <div class="footer-brand">
         <strong>{{ classInfo.fullName }}</strong>
@@ -49,9 +54,15 @@ const scrollToTop = () => {
 <style scoped>
 .footer {
   border-top: 1px solid var(--border);
-  padding: 2.25rem 0;
+  padding: 1.5rem 0 2.25rem;
   margin-top: 2rem;
   background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.footer-glyph-band {
+  width: 100%;
+  margin-bottom: 1.25rem;
 }
 
 .footer-inner {

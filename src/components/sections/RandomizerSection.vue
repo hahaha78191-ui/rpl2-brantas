@@ -46,6 +46,7 @@ const DesiEclipseIntro = defineAsyncComponent(() => import('../intros/desi/DesiE
 const FhirlySkincareIntro = defineAsyncComponent(() => import('../intros/fhirly/FhirlySkincareIntro.vue'))
 const HannaMoneyIntro = defineAsyncComponent(() => import('../intros/hanna/HannaMoneyIntro.vue'))
 const JennyBotanicalIntro = defineAsyncComponent(() => import('../intros/jenny/JennyBotanicalIntro.vue'))
+const MeldaRoseRidgeIntro = defineAsyncComponent(() => import('../intros/melda/MeldaRoseRidgeIntro.vue'))
 const GrendyRetroOsIntro = defineAsyncComponent(() => import('../GrendyRetroOsIntro.vue'))
 
 // Jika previewStudent diisi, komponen hanya menampilkan animasi + kartu siswa tersebut
@@ -761,6 +762,10 @@ onUnmounted(() => {
           <template v-else-if="openingWinner.absen === 17">
             <GrendyRetroOsIntro @complete="finishSpecialIntro" />
           </template>
+
+          <template v-else-if="openingWinner.absen === 26">
+            <MeldaRoseRidgeIntro @complete="finishSpecialIntro" />
+          </template>
         </div>
 
         <!-- FASE 2B: HASIL TERPILIH SESUAI TEMA PORTOFOLIO SISWA -->
@@ -778,6 +783,7 @@ onUnmounted(() => {
               'has-anandita-moon': currentPick.absen === 5,
               'has-habib-card': currentPick.absen === 18,
               'has-grendy-win31': currentPick.absen === 17,
+              'has-melda-rose-ridge': currentPick.absen === 26,
             },
           ]"
           :style="winnerThemeVars"
@@ -942,6 +948,36 @@ onUnmounted(() => {
                   <rect x="684" y="420" width="76" height="120" />
                 </g>
               </svg>
+            </div>
+          </template>
+
+          <!-- Ornamen Rose Ridge Khusus Melda (#26) -->
+          <template v-if="currentPick.absen === 26">
+            <div class="melda-ridge-ornaments" aria-hidden="true">
+              <svg class="mr-topo-svg" viewBox="0 0 240 240" fill="none">
+                <circle cx="170" cy="64" r="24" stroke="rgba(255, 77, 141, 0.35)" stroke-width="1.3" />
+                <circle cx="170" cy="64" r="46" stroke="rgba(249, 180, 203, 0.25)" stroke-width="1.1" />
+                <circle cx="170" cy="64" r="70" stroke="rgba(255, 77, 141, 0.18)" stroke-width="1" stroke-dasharray="4 6" />
+                <circle cx="170" cy="64" r="96" stroke="rgba(249, 180, 203, 0.12)" stroke-width="1" />
+                <path
+                  d="M42 40 A14 14 0 1 0 54 62 A12 12 0 1 1 42 40 Z"
+                  fill="#fff9fb"
+                  opacity="0.82"
+                />
+              </svg>
+              <svg class="mr-ridge-svg" viewBox="0 0 800 120" preserveAspectRatio="none" fill="none">
+                <path
+                  d="M0 120 L0 88 L95 62 L185 84 L295 46 L410 74 L525 38 L645 68 L740 44 L800 64 L800 120 Z"
+                  fill="rgba(74, 30, 62, 0.55)"
+                />
+                <path
+                  d="M0 120 L0 98 L120 76 L245 96 L365 64 L490 92 L610 58 L715 84 L800 72 L800 120 Z"
+                  fill="rgba(29, 12, 27, 0.85)"
+                  stroke="rgba(249, 180, 203, 0.36)"
+                  stroke-width="1.4"
+                />
+              </svg>
+              <span class="mr-elev-badge">ROSE RIDGE · 3,142m</span>
             </div>
           </template>
 
@@ -4158,5 +4194,111 @@ onUnmounted(() => {
 .winner-modal-card.has-grendy-win31 .winner-btn-secondary:focus-visible {
   outline: 1px dotted #000000;
   outline-offset: -4px;
+}
+
+/* Desain Kartu Khusus Melda (#26): Rose Ridge Vertical Ascent */
+.winner-modal-card.has-melda-rose-ridge {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255, 77, 141, 0.2), transparent 48%),
+    radial-gradient(circle at 18% 88%, rgba(249, 180, 203, 0.16), transparent 52%),
+    linear-gradient(155deg, #1d0c1b 0%, #2e1329 52%, #4a1e3e 100%);
+  border: 1.5px solid rgba(249, 180, 203, 0.52);
+  color: #fff0f5;
+  box-shadow:
+    0 24px 68px rgba(15, 5, 14, 0.82),
+    0 0 36px rgba(255, 77, 141, 0.18);
+}
+
+.melda-ridge-ornaments {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.mr-topo-svg {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 220px;
+  height: 220px;
+  opacity: 0.9;
+}
+
+.mr-ridge-svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 82px;
+}
+
+.mr-elev-badge {
+  position: absolute;
+  top: 16px;
+  right: 64px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 77, 141, 0.16);
+  border: 1px solid rgba(249, 180, 203, 0.42);
+  color: #ffd8e4;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-portrait-box {
+  border-color: rgba(249, 180, 203, 0.72);
+  background: #2e1329;
+  box-shadow:
+    0 18px 42px rgba(15, 5, 14, 0.65),
+    0 0 24px rgba(255, 77, 141, 0.22);
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-congrats-pill {
+  background: linear-gradient(135deg, #ff4d8d, #ec8fb0);
+  color: #1d0c1b;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-absen-tag {
+  color: #f9b4cb;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-fullname {
+  color: #fff9fb;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-role-line {
+  color: #ffd8e4;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-signature {
+  color: #f9b4cb;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-tag-chip {
+  background: rgba(29, 12, 27, 0.72);
+  border-color: rgba(249, 180, 203, 0.4);
+  color: #fff0f5;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-btn-primary {
+  background: linear-gradient(135deg, #ff4d8d, #c96a90);
+  color: #fff9fb;
+}
+
+.winner-modal-card.has-melda-rose-ridge .winner-btn-secondary {
+  background: rgba(29, 12, 27, 0.75);
+  border-color: rgba(249, 180, 203, 0.42);
+  color: #fff0f5;
+}
+
+@media (max-width: 680px) {
+  .mr-elev-badge {
+    display: none;
+  }
 }
 </style>

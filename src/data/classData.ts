@@ -229,6 +229,7 @@ const studentThemes: Record<number, MemberTheme> = {
   22: makeDarkTheme('#090d16', '#2563eb', '#13131f', 'grid', ['Deep Navy', 'Web Dev'], 'kanzha.web // 22'), // Kanzha
   23: makeDarkTheme('#0a0a0f', '#ff5c8a', '#13131f', 'grid', ['Rose Dark', 'Web Dev'], 'keysa.rose // 23'), // Keysa
   24: makeLightTheme('#FFF8EE', '#1e1b18', '#F56C9A', '#ffffff', '#FDF1F6', 'editorial', ['Pastel Cream', 'Web Dev'], 'dini • pastel cream'), // Lukluul
+  26: makeDarkTheme('#1d0c1b', '#ff4d8d', '#2e1329', 'cosmic', ['Rose Ridge', '3,142m Ascent'], 'melda // rose ridge'), // Melda
   27: makeDarkTheme('#020617', '#22c55e', '#1e293b', 'terminal', ['Emerald Dev', 'Terminal'], '$ whoami > barok'), // Barok
   28: makeLightTheme('#FFFCF2', '#3d2f14', '#E3B04B', '#1e1b18', '#FFF8E7', 'editorial', ['Golden Ivory', 'Web Dev'], 'nazna • ivory gold'), // Nazna
   32: makeLightTheme('#F3EEE3', '#1C1A16', '#E1573E', '#ffffff', '#EAE3D3', 'editorial', ['Coral Cream', 'Web Dev'], 'raihaan • coral ink'), // Raihaan
@@ -411,4 +412,4 @@ export const memories: MemoryItem[] = [
 ]
 
 // Nomor absen siswa yang punya animasi khusus (dipakai gacha & Special Card di Members)
-export const specialIntroAbsens = new Set([1, 2, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 27, 28, 32, 36])
+export const specialIntroAbsens = new Set([1, 2, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 26, 27, 28, 32, 36])
