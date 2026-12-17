@@ -39,8 +39,16 @@ const activePage = ref<PageView>(getPageFromHash())
 const showIntro = ref(!isMobileView && !isLowEnd && activePage.value === 'home')
 
 let smoother: ScrollSmoother | null = null
+let contentResizeObserver: ResizeObserver | null = null
+let contentRefreshTimer: number | null = null
 
 const destroySmoother = () => {
+  if (contentRefreshTimer !== null) {
+    clearTimeout(contentRefreshTimer)
+    contentRefreshTimer = null
+  }
+  contentResizeObserver?.disconnect()
+  contentResizeObserver = null
   if (smoother) {
     smoother.kill()
     smoother = null
@@ -64,6 +72,22 @@ const initSmoother = () => {
     normalizeScroll: { allowNestedScroll: true },
     ignoreMobileResize: true,
   })
+
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastH = content.scrollHeight
+    contentResizeObserver = new ResizeObserver(() => {
+      const nextH = content.scrollHeight
+      if (Math.abs(nextH - lastH) < 4) return
+      lastH = nextH
+      if (contentRefreshTimer !== null) clearTimeout(contentRefreshTimer)
+      contentRefreshTimer = window.setTimeout(() => {
+        contentRefreshTimer = null
+        ScrollTrigger.sort()
+        ScrollTrigger.refresh()
+      }, 90)
+    })
+    contentResizeObserver.observe(content)
+  }
 }
 
 const forceScrollTop = () => {

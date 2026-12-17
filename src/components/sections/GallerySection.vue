@@ -10,7 +10,10 @@ const trackRef = ref<HTMLElement | null>(null)
 const scrollProgress = ref(0)
 const lightboxIndex = ref<number | null>(null)
 
-const { gsap, initGsap } = useGsapContext(() => galleryRef.value)
+const { gsap, ScrollTrigger, initGsap } = useGsapContext(() => galleryRef.value)
+let mm: gsap.MatchMedia | null = null
+let resizeObserver: ResizeObserver | null = null
+let refreshRaf = 0
 
 const totalPhotos = computed(() => galleryItems.length)
 const activePhotoNumber = computed(() => {
@@ -51,48 +54,65 @@ onMounted(() => {
 
   initGsap(() => {
     animateOnScroll('.gallery-header', '.gallery-header', { y: 24, duration: 0.55 })
+  })
 
-    const mm = gsap.matchMedia()
+  mm = gsap.matchMedia()
 
-    mm.add('(min-width: 901px)', () => {
-      const track = trackRef.value
-      const viewport = viewportRef.value
-      const section = galleryRef.value
-      if (!track || !viewport || !section) return
+  mm.add('(min-width: 901px)', () => {
+    const track = trackRef.value
+    const viewport = viewportRef.value
+    const section = galleryRef.value
+    if (!track || !viewport || !section) return
 
-      const getScrollDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 48)
+    const getScrollDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 48)
 
-      const tween = gsap.to(track, {
-        x: () => -getScrollDistance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => `+=${Math.max(900, getScrollDistance() * 1.15)}`,
-          pin: true,
-          anticipatePin: 1,
-          scrub: 0.65,
-          fastScrollEnd: true,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            scrollProgress.value = self.progress
-          },
+    gsap.to(track, {
+      x: () => -getScrollDistance(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top top',
+        end: () => `+=${Math.max(900, getScrollDistance() * 1.15)}`,
+        pin: true,
+        anticipatePin: 1,
+        scrub: 0.65,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          scrollProgress.value = self.progress
         },
-      })
-
-      return () => {
-        tween.kill()
-      }
-    })
-
-    mm.add('(max-width: 900px)', () => {
-      animateOnScroll('.gallery-frame', '.gallery-track', { stagger: 0.05, y: 24 })
+      },
     })
   })
+
+  mm.add('(max-width: 900px)', () => {
+    animateOnScroll('.gallery-frame', '.gallery-track', { stagger: 0.05, y: 24 })
+  })
+
+  const scheduleRefresh = () => {
+    if (refreshRaf) cancelAnimationFrame(refreshRaf)
+    refreshRaf = requestAnimationFrame(() => {
+      refreshRaf = 0
+      ScrollTrigger.sort()
+      ScrollTrigger.refresh()
+    })
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(scheduleRefresh)
+    if (trackRef.value) resizeObserver.observe(trackRef.value)
+    if (viewportRef.value) resizeObserver.observe(viewportRef.value)
+  }
+
+  scheduleRefresh()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown)
+  if (refreshRaf) cancelAnimationFrame(refreshRaf)
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  mm?.revert()
+  mm = null
 })
 </script>
 
@@ -290,6 +310,8 @@ onUnmounted(() => {
 .gallery-track {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+  width: max-content;
   gap: clamp(1rem, 2vw, 1.75rem);
   padding: 0.5rem 0;
   will-change: transform;
