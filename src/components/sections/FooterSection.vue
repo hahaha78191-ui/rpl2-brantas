@@ -123,8 +123,9 @@ const scrollToTop = () => {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-primary);
-  border-radius: 999px;
-  padding: 0.38rem 0.85rem;
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0 0.95rem;
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -137,6 +138,11 @@ const scrollToTop = () => {
 .footer-top-btn:hover {
   border-color: var(--accent-secondary);
   background: var(--surface-hover);
+}
+
+.footer-top-btn:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
 }
 
 @media (max-width: 760px) {

@@ -9,6 +9,7 @@ import { startBackgroundImagePreload } from '@/utils/imagePreloader'
 import NavbarSection from './components/sections/NavbarSection.vue'
 import HeroSection from './components/sections/HeroSection.vue'
 import AboutSection from './components/sections/AboutSection.vue'
+import IntroGlyphTransition from './components/ui/IntroGlyphTransition.vue'
 import siteMotif from '@/assets/gallery-motif.svg'
 
 const SchoolIntro3D = defineAsyncComponent(() => import('./components/3d/SchoolIntro3D.vue'))
@@ -37,6 +38,7 @@ const isMobileView = typeof window !== 'undefined' && window.matchMedia('(max-wi
 const isLowEnd = isLowEndDevice()
 const activePage = ref<PageView>(getPageFromHash())
 const showIntro = ref(!isMobileView && !isLowEnd && activePage.value === 'home')
+const showTransition = ref(false)
 
 let smoother: ScrollSmoother | null = null
 let contentResizeObserver: ResizeObserver | null = null
@@ -101,10 +103,22 @@ const forceScrollTop = () => {
 
 const handleIntroComplete = async () => {
   forceScrollTop()
+  showTransition.value = true
   showIntro.value = false
   await nextTick()
   initSmoother()
+  smoother?.paused(true)
   forceScrollTop()
+  requestAnimationFrame(() => {
+    forceScrollTop()
+    ScrollTrigger.refresh()
+  })
+}
+
+const handleTransitionDone = () => {
+  showTransition.value = false
+  forceScrollTop()
+  smoother?.paused(false)
   requestAnimationFrame(() => {
     forceScrollTop()
     ScrollTrigger.refresh()
@@ -229,12 +243,15 @@ onUnmounted(() => {
   <SchoolIntro3D v-if="showIntro" @complete="handleIntroComplete" />
 
   <div v-else class="app-shell">
+    <IntroGlyphTransition v-if="showTransition" @done="handleTransitionDone" />
     <div
+      v-if="activePage !== 'huda-esport'"
       class="site-motif-background"
       :style="{ backgroundImage: 'url(' + siteMotif + ')' }"
       aria-hidden="true"
     ></div>
     <NavbarSection
+      v-if="activePage !== 'huda-esport'"
       :active-page="activePage"
       @open-home="scrollToHome"
       @open-members="openPage('members')"
@@ -280,16 +297,12 @@ onUnmounted(() => {
         @open-homeroom="openPage('homeroom')"
       />
     </main>
-    <main v-else-if="activePage === 'huda-esport'">
+    <main v-else-if="activePage === 'huda-esport'" class="huda-page-main">
       <HudaSquadSection
         @back-home="openPage('home')"
-        @open-members="openPage('members')"
-      />
-      <FooterSection
         @open-home="scrollToHome"
         @open-members="openPage('members')"
         @open-homeroom="openPage('homeroom')"
-        @open-huda-esport="openPage('huda-esport')"
         @open-section="openSection"
       />
     </main>

@@ -2,6 +2,8 @@
 import { nextTick, onMounted, ref } from 'vue'
 import bgImage from '@/assets/background/bg.jpg'
 import fgImage from '@/assets/background/foreground.png'
+import erp2eelLogo from '@/assets/erp2eel-logo.png'
+import erp2eelOutlineLogo from '@/assets/erp2eel-logo-outline.png'
 import { useGsapContext } from '@/composables/useGsapAnimations'
 
 const emit = defineEmits<{
@@ -102,15 +104,16 @@ onMounted(() => {
   <section id="hero" ref="heroRef" class="hero-stage" :class="{ splitting: isSplitting }">
     <!-- Tampilan Home Normal (disembunyikan saat proses terbelah dimulai) -->
     <div v-show="!isSplitting" class="hero-normal-layer">
+      <h1 class="sr-only">XI RPL 2 ERP2EEL</h1>
       <img :src="bgImage" alt="Background XI RPL 2" fetchpriority="high" decoding="async" class="hero-media hero-bg" />
       <div class="hero-halftone" aria-hidden="true"></div>
       <div class="hero-vignette" aria-hidden="true"></div>
       <div class="hero-text-layer hero-text-back" aria-hidden="true">
-        <h1 class="hero-parallax-text hero-title-solid">XI RPL 2</h1>
+        <img :src="erp2eelLogo" alt="" fetchpriority="high" decoding="async" class="hero-parallax-text hero-logo hero-logo-solid" />
       </div>
       <img :src="fgImage" alt="Siswa XI RPL 2" fetchpriority="high" decoding="async" class="hero-media hero-fg" />
-      <div class="hero-text-layer hero-text-front">
-        <h1 class="hero-parallax-text hero-title-outline">XI RPL 2</h1>
+      <div class="hero-text-layer hero-text-front" aria-hidden="true">
+        <img :src="erp2eelOutlineLogo" alt="" fetchpriority="high" decoding="async" class="hero-parallax-text hero-logo hero-logo-outline" />
       </div>
       <div class="hero-bottom-fade" aria-hidden="true"></div>
     </div>
@@ -122,11 +125,11 @@ onMounted(() => {
         <div class="hero-halftone"></div>
         <div class="hero-vignette"></div>
         <div class="hero-text-layer hero-text-back">
-          <h1 class="hero-parallax-text hero-title-solid">XI RPL 2</h1>
+          <img :src="erp2eelLogo" alt="" class="hero-parallax-text hero-logo hero-logo-solid" />
         </div>
         <img :src="fgImage" alt="" class="hero-media hero-fg" />
         <div class="hero-text-layer hero-text-front">
-          <h1 class="hero-parallax-text hero-title-outline">XI RPL 2</h1>
+          <img :src="erp2eelOutlineLogo" alt="" class="hero-parallax-text hero-logo hero-logo-outline" />
         </div>
         <div class="hero-bottom-fade"></div>
       </div>
@@ -136,11 +139,11 @@ onMounted(() => {
         <div class="hero-halftone"></div>
         <div class="hero-vignette"></div>
         <div class="hero-text-layer hero-text-back">
-          <h1 class="hero-parallax-text hero-title-solid">XI RPL 2</h1>
+          <img :src="erp2eelLogo" alt="" class="hero-parallax-text hero-logo hero-logo-solid" />
         </div>
         <img :src="fgImage" alt="" class="hero-media hero-fg" />
         <div class="hero-text-layer hero-text-front">
-          <h1 class="hero-parallax-text hero-title-outline">XI RPL 2</h1>
+          <img :src="erp2eelOutlineLogo" alt="" class="hero-parallax-text hero-logo hero-logo-outline" />
         </div>
         <div class="hero-bottom-fade"></div>
       </div>
@@ -233,6 +236,18 @@ onMounted(() => {
   );
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .hero-text-layer {
   position: absolute;
   inset: 0;
@@ -240,7 +255,7 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: clamp(9rem, 28vh, 18rem);
+  padding-top: clamp(6.5rem, 19vh, 12rem);
   pointer-events: none;
 }
 
@@ -256,28 +271,23 @@ onMounted(() => {
   z-index: 5;
 }
 
-.hero-parallax-text {
-  margin: 0;
-  font-family: 'Orbitron', var(--font-sans);
-  font-weight: 900;
-  font-size: clamp(3.4rem, 12.5vw, 10.5rem);
-  line-height: 0.95;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: center;
-  white-space: nowrap;
+.hero-logo {
+  display: block;
+  width: clamp(270px, 64vw, 860px);
+  height: auto;
+  aspect-ratio: 486 / 246;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
   will-change: transform;
 }
 
-.hero-title-solid {
-  color: #ffffff;
-  text-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+.hero-logo-solid {
+  filter: brightness(0) invert(1) drop-shadow(0 12px 32px rgba(0, 0, 0, 0.28));
 }
 
-.hero-title-outline {
-  color: transparent;
-  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.95);
-  paint-order: stroke fill;
+.hero-logo-outline {
+  opacity: 0.96;
 }
 
 .hero-bottom-fade {
@@ -307,31 +317,37 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.78rem 1.75rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(14px);
-  color: #ffffff;
-  font-family: 'Orbitron', var(--font-sans);
-  font-size: 0.86rem;
-  font-weight: 800;
+  min-height: 44px;
+  padding: 0 1.5rem;
+  border-radius: 2px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: rgba(7, 11, 18, 0.84);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.18s ease;
 }
 
 .hero-member-btn:hover {
-  background: rgba(0, 0, 0, 0.86);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: var(--surface-hover);
+  border-color: var(--accent-secondary);
   color: #ffffff;
   transform: translateX(-50%) translateY(-2px);
 }
 
+.hero-member-btn:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
-  .hero-title-outline {
-    -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.95);
+  .hero-logo {
+    width: min(86vw, 420px);
   }
 }
 </style>
