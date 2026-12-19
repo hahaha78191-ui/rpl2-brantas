@@ -933,17 +933,146 @@ onMounted(() => {
 }
 
 @media (max-width: 900px) {
+  .class-board-section {
+    padding: 3.25rem 0;
+  }
+
+  .board-editorial-head {
+    margin-bottom: 1.5rem;
+  }
+
   .structure-split {
     grid-template-columns: 1fr;
+    gap: 0.9rem;
   }
 
   .officer-stage {
-    min-height: 340px;
+    order: -1;
+    min-height: 290px;
+    padding: 1rem;
+  }
+
+  .stage-bg-code {
+    font-size: 4.5rem;
+  }
+
+  .roster-list {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    border-top: none;
+    overflow-x: auto;
+    padding: 0.15rem 0 0.45rem;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .roster-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .roster-row {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 148px;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.03);
+    scroll-snap-align: start;
+  }
+
+  .roster-row::before,
+  .roster-arrow {
+    display: none;
+  }
+
+  .roster-row:hover,
+  .roster-row.is-active {
+    padding-left: 0.85rem;
+  }
+
+  .roster-row.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+  }
+
+  .roster-row.is-active .roster-code,
+  .roster-row.is-active .roster-role,
+  .roster-row.is-active .roster-name {
+    color: #000000;
+  }
+
+  .roster-code {
+    font-size: 0.68rem;
+  }
+
+  .roster-role {
+    font-size: 0.66rem;
+  }
+
+  .roster-name {
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .ledger-section {
+    margin-top: 2.25rem;
+  }
+
+  .ledger-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding-bottom: 0.7rem;
+  }
+
+  .ledger-tabs {
+    gap: 1.15rem;
+  }
+
+  .ledger-tab {
+    min-height: 44px;
+    font-size: 0.94rem;
+  }
+
+  .ledger-tab::after {
+    bottom: -2px;
+  }
+
+  .ledger-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+    scrollbar-width: none;
+  }
+
+  .ledger-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ledger-filter-btn {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 0.75rem;
+    white-space: nowrap;
   }
 
   .ledger-trigger {
-    grid-template-columns: 32px minmax(0, 1fr) 24px;
-    gap: 0.65rem;
+    grid-template-columns: 30px minmax(0, 1fr) 24px;
+    gap: 0.6rem;
+    min-height: 52px;
+    padding: 0.85rem 0.25rem;
+  }
+
+  .ledger-trigger:hover {
+    padding-left: 0.25rem;
   }
 
   .ledger-cat,
@@ -952,7 +1081,7 @@ onMounted(() => {
   }
 
   .ledger-body {
-    padding: 0 0.6rem 1.15rem calc(32px + 0.65rem);
+    padding: 0 0.25rem 1rem calc(30px + 0.6rem);
   }
 }
 </style>

@@ -25,19 +25,40 @@ gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother)
 
 type PageView = 'home' | 'homeroom' | 'members' | 'huda-esport'
 
-const getPageFromHash = (): PageView => {
-  if (typeof window === 'undefined') return 'home'
-  const hash = window.location.hash.toLowerCase()
-  if (hash === '#wali-kelas') return 'homeroom'
-  if (hash === '#members') return 'members'
-  if (hash === '#huda-esport' || hash === '#huda-squad') return 'huda-esport'
-  return 'home'
+const sectionPaths = new Set(['about', 'info-kelas', 'gallery', 'randomizer'])
+
+const getRouteFromLocation = (): { page: PageView; section?: string } => {
+  if (typeof window === 'undefined') return { page: 'home' }
+
+  const rawPath = window.location.pathname.replace(/\/+$/, '').toLowerCase()
+  const rawHash = window.location.hash.replace(/^#\/?/, '').toLowerCase()
+  const segment = (rawPath && rawPath !== '' ? rawPath.replace(/^\/+/, '') : rawHash) || ''
+
+  if (segment === 'wali-kelas') return { page: 'homeroom' }
+  if (segment === 'members') return { page: 'members' }
+  if (segment === 'huda-esport' || segment === 'huda-squad' || segment === 'human-danger') {
+    return { page: 'huda-esport' }
+  }
+  if (sectionPaths.has(segment)) return { page: 'home', section: segment }
+  return { page: 'home' }
+}
+
+const getPathForRoute = (page: PageView, section?: string): string => {
+  if (page === 'homeroom') return '/wali-kelas'
+  if (page === 'members') return '/members'
+  if (page === 'huda-esport') return '/human-danger'
+  const cleanSection = section?.replace(/^[#/]+/, '').toLowerCase()
+  if (cleanSection && cleanSection !== 'hero' && sectionPaths.has(cleanSection)) {
+    return `/${cleanSection}`
+  }
+  return '/'
 }
 
 const isMobileView = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
 const isLowEnd = isLowEndDevice()
-const activePage = ref<PageView>(getPageFromHash())
-const showIntro = ref(!isMobileView && !isLowEnd && activePage.value === 'home')
+const initialRoute = getRouteFromLocation()
+const activePage = ref<PageView>(initialRoute.page)
+const showIntro = ref(!isMobileView && !isLowEnd && activePage.value === 'home' && !initialRoute.section)
 const showTransition = ref(false)
 
 let smoother: ScrollSmoother | null = null
@@ -141,28 +162,23 @@ const scrollToElement = (section: string) => {
 }
 
 const openPage = async (page: PageView, section?: string) => {
-  const targetHash =
-    page === 'homeroom'
-      ? '#wali-kelas'
-      : page === 'members'
-        ? '#members'
-        : page === 'huda-esport'
-          ? '#huda-esport'
-          : section
-            ? `#${section.replace(/^#/, '')}`
-            : '#hero'
+  const cleanSection = section?.replace(/^[#/]+/, '')
+  const targetPath = getPathForRoute(page, cleanSection)
 
   const pageChanged = activePage.value !== page
   activePage.value = page
 
-  if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
-    window.history.pushState(null, '', targetHash)
+  if (typeof window !== 'undefined') {
+    const currentUrl = window.location.pathname + window.location.hash
+    if (currentUrl !== targetPath) {
+      window.history.pushState(null, '', targetPath)
+    }
   }
 
   await nextTick()
 
-  if (page === 'home' && section && section.replace(/^#/, '') !== 'hero') {
-    scrollToElement(section)
+  if (page === 'home' && cleanSection && cleanSection !== 'hero') {
+    scrollToElement(cleanSection)
   } else {
     forceScrollTop()
   }
@@ -174,21 +190,20 @@ const openPage = async (page: PageView, section?: string) => {
 }
 
 const scrollToHome = (target?: string) => {
-  void openPage('home', target ?? '#hero')
+  void openPage('home', target ?? 'hero')
 }
 
 const openSection = (section: string) => {
   void openPage('home', section)
 }
 
-const handleHashChange = async () => {
-  const nextPage = getPageFromHash()
-  const hash = window.location.hash
-  activePage.value = nextPage
+const handleRouteChange = async () => {
+  const { page, section } = getRouteFromLocation()
+  activePage.value = page
   await nextTick()
 
-  if (nextPage === 'home' && hash && hash !== '#hero') {
-    scrollToElement(hash)
+  if (page === 'home' && section && section !== 'hero') {
+    scrollToElement(section)
   } else {
     forceScrollTop()
   }
@@ -200,7 +215,7 @@ const pageTitleMap: Record<PageView, string> = {
   home: 'XI RPL 2 | Website Kelas',
   homeroom: 'Wali Kelas — XI RPL 2',
   members: 'Anggota Kelas — XI RPL 2',
-  'huda-esport': 'Huda Esport — XI RPL 2',
+  'huda-esport': 'Human Danger — XI RPL 2',
 }
 
 const updateDocumentTitle = (page: PageView) => {
@@ -228,13 +243,27 @@ watch([activePage, showIntro], async ([page, intro]) => {
 })
 
 onMounted(() => {
-  window.addEventListener('hashchange', handleHashChange)
+  window.addEventListener('popstate', handleRouteChange)
+  window.addEventListener('hashchange', handleRouteChange)
+
+  // Clean up any legacy #hash URL into a clean pathname URL
+  const { page, section } = getRouteFromLocation()
+  const cleanPath = getPathForRoute(page, section)
+  if (window.location.hash || window.location.pathname !== cleanPath) {
+    window.history.replaceState(null, '', cleanPath)
+  }
+
   startBackgroundImagePreload()
   initSmoother()
+
+  if (page === 'home' && section && section !== 'hero') {
+    nextTick(() => scrollToElement(section))
+  }
 })
 
 onUnmounted(() => {
-  window.removeEventListener('hashchange', handleHashChange)
+  window.removeEventListener('popstate', handleRouteChange)
+  window.removeEventListener('hashchange', handleRouteChange)
   destroySmoother()
 })
 </script>

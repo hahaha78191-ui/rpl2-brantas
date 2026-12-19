@@ -34,6 +34,9 @@ export function startBackgroundImagePreload(): void {
   if (started || typeof window === 'undefined') return
   started = true
 
+  // Hemat RAM pada perangkat low-end (mis. laptop/HP RAM 1–2 GB): biarkan browser lazy-load sesuai kebutuhan
+  if (isLowEndDevice()) return
+
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } }
   if (nav.connection?.saveData) return
 

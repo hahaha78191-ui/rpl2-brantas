@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import { classInfo } from '@/data/classData'
 import FooterGlyphLogo from '@/components/ui/FooterGlyphLogo.vue'
+import { animateOnScroll, useGsapContext } from '@/composables/useGsapAnimations'
 
 const emit = defineEmits<{
   openHome: [target?: string]
@@ -10,13 +12,22 @@ const emit = defineEmits<{
   openSection: [target: string]
 }>()
 
+const footerRef = ref<HTMLElement | null>(null)
+const { initGsap } = useGsapContext(() => footerRef.value)
+
 const scrollToTop = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
+
+onMounted(() => {
+  initGsap(() => {
+    animateOnScroll('.footer-inner > *', '.footer-inner', { y: 18, duration: 0.45, stagger: 0.08 })
+  })
+})
 </script>
 
 <template>
-  <footer class="footer">
+  <footer ref="footerRef" class="footer">
     <div class="footer-glyph-band">
       <FooterGlyphLogo />
     </div>
@@ -37,7 +48,7 @@ const scrollToTop = () => {
         <button type="button" class="footer-link" @click="emit('openSection', '#gallery')">Gallery</button>
         <button type="button" class="footer-link" @click="emit('openSection', '#randomizer')">Randomizer</button>
         <button type="button" class="footer-link" @click="emit('openHomeroom')">Wali Kelas</button>
-        <button type="button" class="footer-link" @click="emit('openHudaEsport')">Huda Esport</button>
+        <button type="button" class="footer-link" @click="emit('openHudaEsport')">Human Danger</button>
         <button type="button" class="footer-link" @click="emit('openMembers')">Members</button>
       </nav>
 

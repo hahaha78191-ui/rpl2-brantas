@@ -599,7 +599,7 @@ onUnmounted(() => {
           <div class="history-chips">
             <span v-for="s in pickedHistory" :key="s.absen" class="history-chip">
               <img :src="s.photo" :alt="s.nickname" decoding="async" class="history-chip-avatar" />
-              <span>#{{ s.displayAbsen }} {{ s.nickname }}</span>
+              <span>/{{ s.displayAbsen }} {{ s.nickname }}</span>
             </span>
           </div>
         </div>

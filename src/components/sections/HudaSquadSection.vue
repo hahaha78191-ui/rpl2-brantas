@@ -10,8 +10,17 @@ import heroWibian from '@/assets/mlfoto/wibian.png'
 import heroMdmk from '@/assets/mlfoto/mdmk.png'
 import heroArkana from '@/assets/mlfoto/arkana.png'
 import heroDhilz from '@/assets/mlfoto/dhilz.png'
+import playerAfa from '@/assets/human-danger/Afa Human.png'
+import playerHuda from '@/assets/human-danger/Huda human.png'
+import playerZaki from '@/assets/human-danger/Zaki Human.png'
+import playerHabib from '@/assets/human-danger/Habib Human.png'
+import playerNikko from '@/assets/human-danger/Nikko Human.png'
+import playerWibian from '@/assets/human-danger/Wibian Human.png'
+import playerMubarok from '@/assets/human-danger/Mubarok Human.png'
+import playerArkana from '@/assets/human-danger/Arkana Human.png'
+import playerFadhil from '@/assets/human-danger/Fadhil Human.png'
 import { classInfo, students } from '@/data/classData'
-import { isLowEndDevice } from '@/composables/useGsapAnimations'
+import { isLowEndDevice, useGsapContext } from '@/composables/useGsapAnimations'
 
 const emit = defineEmits<{
   backHome: []
@@ -34,6 +43,7 @@ interface RosterEntry {
   favHero?: string
   heroSkin?: string
   heroImage?: string
+  playerImage?: string
   heroLeft?: string
   heroWidth?: string
   heroHeight?: string
@@ -81,15 +91,15 @@ const divisions: RosterDivision[] = [
     tagline: 'Team kebelet immortal',
     rosterTitle: 'ROSTER ML',
     entries: [
-      { absen: 1, label: 'POCILOK', altName: 'AFA', role: 'ROAM', favHero: 'CHIP', heroSkin: 'ELITE', heroImage: heroAfa, heroLeft: '-20%', heroWidth: '132%', heroHeight: '86%' },
-      { absen: 11, label: 'CRYXX', altName: 'HUDA', role: 'JUNGLER · GOLD · ROAM', favHero: 'YI SUN-SHIN', heroSkin: 'COLLECTOR', heroImage: heroHuda, heroLeft: '-30%', heroWidth: '136%', heroHeight: '86%' },
-      { absen: 2, label: 'XLINK', altName: 'AHMAD', role: 'ALL ROLE', favHero: 'FANNY', heroSkin: 'ANNIVERSARY', heroImage: heroZaki, heroLeft: '-34%', heroWidth: '136%', heroHeight: '86%' },
-      { absen: 18, label: 'XYREN', altName: 'HABIB', role: 'JUNGLER · ROAM · EXP · GOLD', favHero: 'X-BORG', heroSkin: '11.11', heroImage: heroHabib, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
-      { absen: 15, label: 'NAHIKO', altName: 'NIKO', role: 'GOLD · JUNGLER · ROAM', favHero: 'MOSKOV', heroSkin: 'ALLSTARS', heroImage: heroNikko, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
-      { absen: 36, label: 'AZORA WILLY', altName: 'WIBIAN', role: 'MID LANE · JUNGLER · GOLD LANE', favHero: 'KAGURA', heroSkin: 'LUCKYBOX', heroImage: heroWibian, heroLeft: '-24%', heroWidth: '112%', heroHeight: '88%' },
-      { absen: 27, label: 'MDMK', altName: 'MUBAROK', role: 'ROAM · MID', favHero: 'URANUS', heroSkin: 'EPIC', heroImage: heroMdmk, heroLeft: '-26%', heroWidth: '124%', heroHeight: '86%' },
-      { absen: 7, label: 'ARKAN', altName: 'ARKANA', role: 'ALL ROLE', favHero: 'KAJA', heroSkin: 'LUCKYBOX', heroImage: heroArkana, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
-      { absen: 14, label: 'DHILZZ', altName: 'FADHIL', role: 'EXP · JUNGLER', favHero: 'BARATS', heroSkin: 'EPIC', heroImage: heroDhilz, heroLeft: '-28%', heroWidth: '134%', heroHeight: '86%' },
+      { absen: 1, label: 'POCILOK', altName: 'AFA', role: 'ROAM', favHero: 'CHIP', heroSkin: 'ELITE', heroImage: heroAfa, playerImage: playerAfa, heroLeft: '-20%', heroWidth: '132%', heroHeight: '86%' },
+      { absen: 11, label: 'CRYXX', altName: 'HUDA', role: 'JUNGLER · GOLD · ROAM', favHero: 'YI SUN-SHIN', heroSkin: 'COLLECTOR', heroImage: heroHuda, playerImage: playerHuda, heroLeft: '-46%', heroWidth: '138%', heroHeight: '79%' },
+      { absen: 2, label: 'XLINK', altName: 'AHMAD', role: 'ALL ROLE', favHero: 'FANNY', heroSkin: 'ANNIVERSARY', heroImage: heroZaki, playerImage: playerZaki, heroLeft: '-34%', heroWidth: '136%', heroHeight: '86%' },
+      { absen: 18, label: 'XYREN', altName: 'HABIB', role: 'JUNGLER · ROAM · EXP · GOLD', favHero: 'X-BORG', heroSkin: '11.11', heroImage: heroHabib, playerImage: playerHabib, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
+      { absen: 15, label: 'NAHIKO', altName: 'NIKO', role: 'GOLD · JUNGLER · ROAM', favHero: 'MOSKOV', heroSkin: 'ALLSTARS', heroImage: heroNikko, playerImage: playerNikko, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
+      { absen: 36, label: 'AZORA WILLY', altName: 'WIBIAN', role: 'MID LANE · JUNGLER · GOLD LANE', favHero: 'KAGURA', heroSkin: 'LUCKYBOX', heroImage: heroWibian, playerImage: playerWibian, heroLeft: '-24%', heroWidth: '112%', heroHeight: '88%' },
+      { absen: 27, label: 'MDMK', altName: 'MUBAROK', role: 'ROAM · MID', favHero: 'URANUS', heroSkin: 'EPIC', heroImage: heroMdmk, playerImage: playerMubarok, heroLeft: '-26%', heroWidth: '124%', heroHeight: '86%' },
+      { absen: 7, label: 'ARKAN', altName: 'ARKANA', role: 'ALL ROLE', favHero: 'KAJA', heroSkin: 'LUCKYBOX', heroImage: heroArkana, playerImage: playerArkana, heroLeft: '-32%', heroWidth: '136%', heroHeight: '86%' },
+      { absen: 14, label: 'DHILZZ', altName: 'FADHIL', role: 'EXP · JUNGLER', favHero: 'BARATS', heroSkin: 'EPIC', heroImage: heroDhilz, playerImage: playerFadhil, heroLeft: '-28%', heroWidth: '134%', heroHeight: '86%' },
     ],
   },
   {
@@ -100,8 +110,8 @@ const divisions: RosterDivision[] = [
     tagline: 'Team mata sehat',
     rosterTitle: 'ROSTER FF',
     entries: [
-      { absen: 36, label: 'WIBI', role: 'SNIPER' },
-      { absen: 7, label: 'ARKAN', role: 'RUSHER' },
+      { absen: 36, label: 'WIBI', role: 'SNIPER', playerImage: playerWibian },
+      { absen: 7, label: 'ARKAN', role: 'RUSHER', playerImage: playerArkana },
       { absen: 17, label: 'GRENDOT', role: 'SUPPORT' },
       { absen: 8, label: 'AUL NIZHUMI', role: 'RUSHER' },
       { absen: 32, label: 'KINK AAN', role: 'BOOMBER' },
@@ -109,11 +119,11 @@ const divisions: RosterDivision[] = [
   },
   {
     id: 'wtws',
-    code: 'WT / WS',
-    watermark: 'WT/WS',
-    name: 'WT / WS',
+    code: 'SUPPORT',
+    watermark: 'SUP',
+    name: 'Support',
     tagline: 'Ini tim apaan?',
-    rosterTitle: 'ROSTER WT / WS',
+    rosterTitle: 'ROSTER SUPPORT',
     entries: [
       { absen: 5, label: 'ANANDITA', role: 'STRATEGIST · ABSEN 05' },
       { absen: 20, label: 'INDI', role: 'ANALYST · ABSEN 20' },
@@ -129,7 +139,7 @@ const menuItems = [
   { num: '04', label: 'Gallery', href: '#gallery' },
   { num: '05', label: 'Acak Siswa / Kelompok', href: '#randomizer' },
   { num: '06', label: 'Wali Kelas', href: '#wali-kelas' },
-  { num: '07', label: 'Huda Esport', href: '#huda-esport' },
+  { num: '07', label: 'Human Danger', href: '#huda-esport' },
   { num: '08', label: 'View Members', href: '#members' },
 ]
 
@@ -148,7 +158,7 @@ const showPreloader = ref(false)
 const preloaderOpacity = ref(1)
 const preloaderCount = ref('000')
 const preloaderGlyphs = ref('> > < < > <')
-const displayHeroTitle = ref('HUDA ESPORTS')
+const displayHeroTitle = ref('HUMAN DANGER')
 const displayRosterTitle = ref('ROSTER ML')
 const displayCtaLabels = ref<Record<string, string>>({
   ml: 'BUKA ROSTER',
@@ -158,6 +168,9 @@ const displayCtaLabels = ref<Record<string, string>>({
 const displayMenuLabels = ref<Record<string, string>>(
   Object.fromEntries(menuItems.map((item) => [item.num, item.label])),
 )
+
+const hudaRootRef = ref<HTMLElement | null>(null)
+const { gsap, initGsap } = useGsapContext(() => hudaRootRef.value)
 
 const bgCanvasRef = ref<HTMLCanvasElement | null>(null)
 const waveCanvasRef = ref<HTMLCanvasElement | null>(null)
@@ -174,8 +187,8 @@ const divisionPreviews = computed(() =>
   })),
 )
 
-const totalRosterCount = computed(() =>
-  divisions.reduce((sum, division) => sum + division.entries.length, 0),
+const totalRosterCount = computed(
+  () => new Set(divisions.flatMap((division) => division.entries.map((entry) => entry.absen))).size,
 )
 
 const activeDivision = computed(
@@ -184,7 +197,7 @@ const activeDivision = computed(
 
 const rosterSubtitle = computed(() => {
   if (selectedFilter.value === 'all') {
-    return `Seluruh Divisi • ${totalRosterCount.value} Slot Terdaftar`
+    return `Seluruh Divisi • ${totalRosterCount.value} Anggota Unik`
   }
   const div = activeDivision.value
   return div ? `${div.name} • ${div.tagline}` : ''
@@ -196,13 +209,14 @@ const rosterCards = computed(() => {
       ? divisions
       : divisions.filter((division) => division.id === selectedFilter.value)
 
-  return sourceDivisions.flatMap((division) =>
+  const cards = sourceDivisions.flatMap((division) =>
     division.entries
       .map((entry) => {
         const student = students.find((s) => s.absen === entry.absen)
         if (!student) return null
         return {
           key: `${division.id}-${entry.absen}`,
+          absen: entry.absen,
           divisionId: division.id,
           divisionCode: division.code,
           absenCode: String(entry.absen).padStart(2, '0'),
@@ -212,11 +226,31 @@ const rosterCards = computed(() => {
           favHero: entry.favHero,
           heroSkin: entry.heroSkin,
           heroImage: entry.heroImage,
+          playerImage: entry.playerImage ?? student.photo,
           student,
         }
       })
       .filter((item): item is NonNullable<typeof item> => item !== null),
   )
+
+  if (selectedFilter.value !== 'all') return cards
+
+  const seen = new Map<number, (typeof cards)[number]>()
+  for (const card of cards) {
+    const existing = seen.get(card.absen)
+    if (!existing) {
+      seen.set(card.absen, { ...card, roles: [...card.roles] })
+      continue
+    }
+    const existingDivs = existing.divisionCode.split(' · ')
+    if (!existingDivs.includes(card.divisionCode)) {
+      existing.divisionCode = `${existing.divisionCode} · ${card.divisionCode}`
+    }
+    for (const role of card.roles) {
+      if (!existing.roles.includes(role)) existing.roles.push(role)
+    }
+  }
+  return Array.from(seen.values())
 })
 
 const mlInfoCards = computed(() => {
@@ -236,6 +270,7 @@ const mlInfoCards = computed(() => {
         favHero: entry.favHero ?? '',
         heroSkin: entry.heroSkin ?? '',
         heroImage: entry.heroImage,
+        playerImage: entry.playerImage ?? student.photo,
         heroLeft: entry.heroLeft ?? '-30%',
         heroWidth: entry.heroWidth ?? '136%',
         heroHeight: entry.heroHeight ?? '86%',
@@ -687,7 +722,7 @@ function runWaveDissolve() {
     } else {
       showPreloader.value = false
       preloaderDone = true
-      scrambleString('hero', 'HUDA ESPORTS', (v) => {
+      scrambleString('hero', 'HUMAN DANGER', (v) => {
         displayHeroTitle.value = v
       }, 460)
       triggerBgWave(W * 0.5, H * 0.5)
@@ -794,7 +829,7 @@ const closeMenu = (restoreFocus = false) => {
 const openDivisionSelector = (e?: MouseEvent) => {
   if (e) triggerBgWave(e.clientX, e.clientY)
   activeView.value = 'divisions'
-  scrambleString('hero', 'HUDA ESPORTS', (v) => {
+  scrambleString('hero', 'HUMAN DANGER', (v) => {
     displayHeroTitle.value = v
   }, 380)
   window.scrollTo({ top: 0, behavior: staticOnly ? 'auto' : 'smooth' })
@@ -907,6 +942,18 @@ onMounted(() => {
     runPreloader()
     mainRafId = requestAnimationFrame(mainLoop)
   }
+
+  initGsap(() => {
+    const isLow = isLowEndDevice()
+    gsap.from('.hero-block, .division-card', {
+      y: isLow ? 12 : 24,
+      opacity: 0,
+      duration: isLow ? 0.28 : 0.55,
+      stagger: isLow ? 0.03 : 0.08,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity',
+    })
+  })
 })
 
 onUnmounted(() => {
@@ -926,16 +973,17 @@ onUnmounted(() => {
 
 <template>
   <section
+    ref="hudaRootRef"
     class="huda-root"
     :data-theme="themeMode"
-    aria-label="Huda Esport XI RPL 2"
+    aria-label="Human Danger XI RPL 2"
   >
     <!-- Preloader (BooleanSequence style) -->
     <div
       v-if="showPreloader"
       class="huda-preloader"
       :style="{ opacity: preloaderOpacity }"
-      aria-label="Loading Huda Esports"
+      aria-label="Loading Human Danger"
     >
       <div class="preloader-card">
         <div class="preloader-glyphs">{{ preloaderGlyphs }}</div>
@@ -964,7 +1012,7 @@ onUnmounted(() => {
         >
           <canvas ref="navLogoCanvasRef" width="54" height="42" class="nav-logo-canvas"></canvas>
           <span class="brand-text">
-            <strong class="brand-title">HUDA ESPORTS</strong>
+            <strong class="brand-title">HUMAN DANGER</strong>
             <span class="brand-sub">XI RPL 2</span>
           </span>
         </button>
@@ -1019,7 +1067,7 @@ onUnmounted(() => {
     >
       <div class="menu-overlay-inner">
         <div class="menu-top-bar">
-          <div class="surface-box menu-index-tag">HUDA ESPORTS</div>
+          <div class="surface-box menu-index-tag">HUMAN DANGER</div>
           <button
             type="button"
             class="btn-solid menu-close-btn"
@@ -1083,7 +1131,7 @@ onUnmounted(() => {
         <div class="surface-box hero-block">
           <div class="hero-copy">
             <div class="kicker-badge">
-              <span>HUmanDAnger ESPORTS</span>
+              <span>HUMAN DANGER ESPORTS</span>
             </div>
             <h1 class="hero-title">{{ displayHeroTitle }}</h1>
             <p class="hero-desc">
@@ -1154,12 +1202,12 @@ onUnmounted(() => {
 
         <div class="surface-box roster-header-block">
           <div class="kicker-badge">
-            <span>HUmanDAnger ESPORTS</span>
+            <span>HUMAN DANGER ESPORTS</span>
           </div>
           <h2 class="roster-title">{{ displayRosterTitle }}</h2>
           <p class="roster-subtitle">{{ rosterSubtitle }}</p>
 
-          <div class="roster-tabs" role="tablist" aria-label="Filter divisi roster Huda Esport">
+          <div class="roster-tabs" role="tablist" aria-label="Filter divisi roster Human Danger">
             <button
               v-for="(tab, index) in rosterTabs"
               :id="`huda-tab-${tab.id}`"
@@ -1192,17 +1240,17 @@ onUnmounted(() => {
             @keydown.space.prevent="item.heroImage ? openPlayerInfo(item.key, $event) : undefined"
           >
             <div class="player-card-top">
-              <span>#{{ item.absenCode }}</span>
+              <span>/{{ item.absenCode }}</span>
               <span v-if="selectedFilter === 'all'" class="div-tag">{{ item.divisionCode }}</span>
             </div>
 
             <div class="player-photo-frame">
               <img
-                :src="item.student.photo"
+                :src="item.playerImage"
                 :alt="`${item.label} (${item.student.name})`"
                 width="400"
                 height="420"
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 class="player-photo"
               />
@@ -1261,18 +1309,9 @@ onUnmounted(() => {
         </div>
 
         <!-- Top Centered Team Kicker -->
-        <div class="info-kicker" aria-hidden="true">HUDA ESPORTS</div>
+        <div class="info-kicker" aria-hidden="true">HUMAN DANGER</div>
 
-        <!-- Giant Condensed Player IGN Behind Both Cutouts -->
-        <div
-          class="info-bg-name"
-          :class="{ 'is-long': infoNameIsLong }"
-          aria-hidden="true"
-        >
-          {{ infoDisplayName }}
-        </div>
-
-        <!-- Favorite Hero Cutout (Left) -->
+        <!-- Favorite Hero Cutout (Left / Back) -->
         <img
           :src="activeInfoCard.heroImage"
           :alt="`${activeInfoCard.favHero} ${activeInfoCard.heroSkin}`"
@@ -1284,14 +1323,29 @@ onUnmounted(() => {
           }"
         />
 
-        <!-- Student Photo Cutout (Right) -->
+        <!-- Soft White Top Fade Over Hero -->
+        <div class="info-hero-top-scrim" aria-hidden="true"></div>
+
+        <!-- White Bottom Fade Behind Player (Figma layer: Gradasi putih bawah) -->
+        <div class="info-hero-bottom-scrim" aria-hidden="true"></div>
+
+        <!-- Giant Condensed Player IGN Across Hero Top & Behind Player -->
+        <div
+          class="info-bg-name"
+          :class="{ 'is-long': infoNameIsLong }"
+          aria-hidden="true"
+        >
+          {{ infoDisplayName }}
+        </div>
+
+        <!-- Student Photo Cutout (Right / Front) -->
         <img
-          :src="activeInfoCard.student.photo"
+          :src="activeInfoCard.playerImage"
           :alt="activeInfoCard.student.name"
           class="info-player-art"
         />
 
-        <!-- Bottom Scrim for WCAG Contrast -->
+        <!-- Bottom Scrim Over Player Jersey (Figma layer: Gradasi putih bawah) -->
         <div class="info-bottom-scrim" aria-hidden="true"></div>
 
         <!-- Bottom-Left Esports Brand & Favorite Hero Lockup -->
@@ -1304,7 +1358,7 @@ onUnmounted(() => {
           />
           <div class="info-lockup-text">
             <div class="info-lockup-sub">
-              HUDA ESPORTS / {{ activeInfoCard.divisionCode }}
+              HUMAN DANGER / {{ activeInfoCard.divisionCode }}
             </div>
             <div class="info-lockup-ign">
               {{ activeInfoCard.label }}
@@ -1327,7 +1381,7 @@ onUnmounted(() => {
 
         <!-- Bottom-Right Absen & Real Name Signature -->
         <div class="info-player-meta">
-          <span class="info-absen">#{{ activeInfoCard.absenCode }}</span>
+          <span class="info-absen">/{{ activeInfoCard.absenCode }}</span>
           <span class="info-real-name">{{ activeInfoCard.student.name }}</span>
         </div>
       </div>
@@ -2180,19 +2234,16 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(circle at 30% 42%, var(--bg-subtle) 0%, transparent 56%),
-    radial-gradient(circle at 74% 58%, var(--bg-subtle) 0%, transparent 50%),
-    var(--bg-surface);
+  background-color: var(--bg-surface);
 }
 
 .info-poster-grid-lines {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background-image: radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 16px 16px;
-  opacity: 0.65;
+  opacity: 0.45;
   pointer-events: none;
 }
 
@@ -2230,74 +2281,131 @@ onUnmounted(() => {
   top: 1.55rem;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
+  z-index: 6;
   font-family: var(--font-mono);
   font-size: clamp(0.62rem, 1.4vw, 0.76rem);
   font-weight: 700;
   letter-spacing: 0.42em;
   white-space: nowrap;
-  opacity: 0.72;
+  opacity: 0.78;
   pointer-events: none;
 }
 
 .info-bg-name {
   position: absolute;
-  top: 11%;
+  top: 9.5%;
   left: 0;
   right: 0;
-  z-index: 2;
+  z-index: 3;
   padding: 0 0.75rem;
   text-align: center;
   font-family: 'Space Grotesk', var(--font-sans);
   font-weight: 700;
   font-size: clamp(4.2rem, 17vw, 9.6rem);
   line-height: 0.84;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: linear-gradient(to bottom, var(--accent-primary) 0%, transparent 94%);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent-primary) 34%, var(--bg-surface)) 0%,
+    color-mix(in srgb, var(--accent-primary) 18%, var(--bg-surface)) 58%,
+    var(--bg-surface) 98%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  opacity: 0.28;
   user-select: none;
   pointer-events: none;
 }
 
 .info-bg-name.is-long {
   font-size: clamp(2.6rem, 10.5vw, 5.8rem);
-  top: 14%;
+  top: 12.5%;
 }
 
 .info-hero-art {
   position: absolute;
-  left: var(--hero-left, -30%);
+  left: var(--hero-left, -28%);
   bottom: 0;
-  z-index: 3;
-  width: var(--hero-width, 136%);
+  z-index: 2;
+  width: var(--hero-width, 134%);
   max-width: none;
-  height: var(--hero-height, 86%);
+  height: var(--hero-height, 78%);
+  max-height: 82%;
   object-fit: contain;
   object-position: center bottom;
-  -webkit-mask-image: linear-gradient(to bottom, #000000 74%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000000 74%, transparent 100%);
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.24));
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.22) 10%,
+    rgba(0, 0, 0, 0.78) 24%,
+    #000000 34%,
+    #000000 62%,
+    rgba(0, 0, 0, 0.5) 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.22) 10%,
+    rgba(0, 0, 0, 0.78) 24%,
+    #000000 34%,
+    #000000 62%,
+    rgba(0, 0, 0, 0.5) 82%,
+    transparent 100%
+  );
   pointer-events: none;
   user-select: none;
 }
 
+.info-hero-top-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  z-index: 2;
+  background: linear-gradient(
+    to bottom,
+    var(--bg-surface) 0%,
+    var(--bg-surface) 38%,
+    color-mix(in srgb, var(--bg-surface) 85%, transparent) 58%,
+    color-mix(in srgb, var(--bg-surface) 40%, transparent) 80%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.info-hero-bottom-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  z-index: 3;
+  background: linear-gradient(
+    to top,
+    var(--bg-surface) 0%,
+    var(--bg-surface) 18%,
+    color-mix(in srgb, var(--bg-surface) 82%, transparent) 46%,
+    color-mix(in srgb, var(--bg-surface) 32%, transparent) 74%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
 .info-player-art {
   position: absolute;
-  right: -2%;
+  right: 1%;
   bottom: 0;
   z-index: 4;
-  width: 62%;
-  height: 80%;
+  width: 56%;
+  height: 74%;
   object-fit: contain;
   object-position: right bottom;
-  -webkit-mask-image: linear-gradient(to bottom, #000000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000000 78%, transparent 100%);
-  filter: drop-shadow(-8px 8px 22px rgba(0, 0, 0, 0.26));
+  -webkit-mask-image: linear-gradient(to bottom, #000000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000000 84%, transparent 100%);
   pointer-events: none;
   user-select: none;
 }
@@ -2307,11 +2415,13 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 36%;
+  height: 28%;
   z-index: 5;
   background: linear-gradient(
     to top,
-    var(--bg-surface) 14%,
+    var(--bg-surface) 0%,
+    color-mix(in srgb, var(--bg-surface) 90%, transparent) 30%,
+    color-mix(in srgb, var(--bg-surface) 40%, transparent) 66%,
     transparent 100%
   );
   pointer-events: none;
@@ -2457,17 +2567,18 @@ onUnmounted(() => {
   }
 
   .info-hero-art {
-    width: 162%;
+    width: 158%;
     max-width: none;
-    height: 78%;
-    left: -46%;
-    bottom: 2%;
+    height: 70%;
+    max-height: 70%;
+    left: -44%;
+    bottom: 4%;
   }
 
   .info-player-art {
     width: 72%;
     height: 68%;
-    right: -6%;
+    right: -4%;
   }
 
   .info-player-meta {

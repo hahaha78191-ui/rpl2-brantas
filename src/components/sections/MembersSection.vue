@@ -981,18 +981,6 @@ onUnmounted(() => {
             >
               Next
             </button>
-            <button
-              v-if="isHabibTheme"
-              type="button"
-              class="ctrl-btn habib-flight-toggle"
-              :aria-label="
-                habibPlanePaused ? 'Lanjutkan penerbangan pesawat' : 'Jeda penerbangan pesawat'
-              "
-              :aria-pressed="habibPlanePaused"
-              @click="toggleHabibPlane"
-            >
-              <span aria-hidden="true">{{ habibPlanePaused ? '▶' : 'Ⅱ' }}</span>
-            </button>
           </div>
 
           <div class="counter-pill">
@@ -1582,17 +1570,6 @@ onUnmounted(() => {
   transform: translateY(-2px);
 }
 
-.members-fullscreen.theme-habib .portfolio-btn {
-  border-color: #dc2626;
-  background: rgba(220, 38, 38, 0.14);
-  color: #f1f5f9;
-}
-
-.members-fullscreen.theme-habib .portfolio-btn:hover {
-  background: #dc2626;
-  color: #ffffff;
-}
-
 /* Canvas Two-Layer Liquid Blob Reveal */
 .portrait-frame.is-habib-liquid {
   cursor: crosshair;
@@ -1608,84 +1585,6 @@ onUnmounted(() => {
 }
 
 @media (min-width: 901px) {
-  .members-fullscreen.theme-habib {
-    --m-bg: #040712 !important;
-    --m-surface: #0b132b !important;
-    --m-text: #f1f5f9 !important;
-    --m-muted: #94a3b8 !important;
-    --m-accent: #dc2626 !important;
-    --m-accent-text: #ffffff !important;
-    --m-border: rgba(148, 163, 184, 0.3) !important;
-    --m-ghost: rgba(148, 163, 184, 0.16) !important;
-    background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%);
-  }
-
-  .members-fullscreen.theme-habib .editorial-sub,
-  .members-fullscreen.theme-habib .counter-current,
-  .members-fullscreen.theme-habib .selector-label,
-  .members-fullscreen.theme-habib .member-nickname strong {
-    color: #ef4444;
-  }
-
-  .members-fullscreen.theme-habib .counter-sep,
-  .members-fullscreen.theme-habib .counter-total {
-    color: #94a3b8;
-  }
-
-  .members-fullscreen.theme-habib .ctrl-btn {
-    border-color: #dc2626;
-    background: rgba(4, 7, 18, 0.88);
-    color: #f1f5f9;
-  }
-
-  .members-fullscreen.theme-habib .ctrl-btn:hover {
-    background: rgba(220, 38, 38, 0.2);
-  }
-
-  .members-fullscreen.theme-habib .ctrl-btn-primary {
-    border-color: #dc2626;
-    background: #dc2626;
-    color: #ffffff;
-  }
-
-  .members-fullscreen.theme-habib .ctrl-btn-primary:hover {
-    border-color: #b91c1c;
-    background: #b91c1c;
-  }
-
-  .members-fullscreen.theme-habib .bg-giant-num {
-    -webkit-text-stroke-color: rgba(148, 163, 184, 0.22);
-  }
-
-  .members-fullscreen.theme-habib .name-top,
-  .members-fullscreen.theme-habib .name-bottom {
-    color: rgba(148, 163, 184, 0.2);
-  }
-
-  .members-fullscreen.theme-habib .member-badge {
-    border-color: #dc2626;
-    background: rgba(11, 19, 43, 0.92);
-    color: #f1f5f9;
-  }
-
-  .members-fullscreen.theme-habib .portfolio-btn {
-    border-color: #dc2626;
-    background: rgba(220, 38, 38, 0.12);
-    color: #f1f5f9;
-  }
-
-  .members-fullscreen.theme-habib .portfolio-btn:hover {
-    background: #dc2626;
-    color: #ffffff;
-  }
-
-  .members-fullscreen.theme-habib :deep(.thumb-item.has-theme.active) {
-    border-color: #dc2626;
-    border-left-color: #f1f5f9;
-    background: #dc2626;
-    color: #ffffff;
-  }
-
   .habib-animation-bg {
     background: linear-gradient(180deg, #040712 0%, #0b132b 60%, #162244 100%);
   }
@@ -1704,23 +1603,25 @@ onUnmounted(() => {
     width: 44px;
     height: 44px;
     padding: 0;
-    border: 1px solid #dc2626;
+    border: 1px solid var(--m-border);
     border-radius: 6px;
-    background: #0b132b;
-    color: #f1f5f9;
+    background: var(--m-surface);
+    color: var(--m-text);
     cursor: pointer;
     transition:
       background-color 0.18s ease,
-      color 0.18s ease;
+      color 0.18s ease,
+      border-color 0.18s ease;
   }
 
   .members-fullscreen.theme-habib .habib-flight-toggle:hover {
-    background: #dc2626;
-    color: #ffffff;
+    background: var(--m-accent);
+    border-color: var(--m-accent);
+    color: var(--m-accent-text);
   }
 
   .members-fullscreen.theme-habib .habib-flight-toggle:focus-visible {
-    outline: 3px solid #f1f5f9;
+    outline: 3px solid var(--m-accent);
     outline-offset: 3px;
   }
 
@@ -1730,7 +1631,7 @@ onUnmounted(() => {
   }
 
   .members-fullscreen.theme-habib .habib-flight-toggle:active {
-    background: #a80f1b;
+    opacity: 0.85;
   }
 }
 
@@ -1739,6 +1640,11 @@ onUnmounted(() => {
   .members-fullscreen.theme-habib .habib-flight-toggle {
     display: none;
   }
+}
+
+:global(html[data-low-end='true']) .members-fullscreen.theme-habib .habib-orbit-plane,
+:global(html[data-low-end='true']) .bg-fullname-track {
+  animation: none !important;
 }
 
 .theme-tags {
@@ -2723,8 +2629,8 @@ onUnmounted(() => {
 }
 
 .member-sheet.sheet-habib {
-  background: #040712;
-  color: #ffffff;
+  background: var(--m-bg);
+  color: var(--m-text);
 }
 
 .sheet-enter-active,
